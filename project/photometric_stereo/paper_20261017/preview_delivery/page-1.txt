@@ -1,0 +1,95 @@
+Robust Calibrated Photometric Stereo
+via Convex Regression
+Jiawei Wang
+The University of Hong Kong
+COMP9602 Optimization Course Project
+Abstract
+Photometric stereo estimates surface normals from images
+acquired under different illuminations. Shadows and non-
+Lambertian reflection violate its linear observation model,
+making squared-error fitting sensitive to corrupted measure-
+ments. This project compares three established convex
+estimators—least squares, least absolute deviations, and Hu-
+ber regression—under a shared calibrated imaging model.
+We derive the sparse-error interpretation and dual optimality
+conditions of Huber regression, implement batched solvers,
+and check numerical accuracy independently of reconstruc-
+tion error. On eight held-out DiLiGenT objects with 96
+lights, mean angular error averaged equally over objects
+is 17.65◦ for L2, 15.18◦ for L1, and 15.18◦ for Huber.
+With a threshold selected using two separate objects, Huber
+achieves essentially the same accuracy as L1 while its current
+implementation takes 1.05 rather than 9.07 seconds per ob-
+ject under repeated timing. Experiments with 12, 24, and 48
+lights show increasing error and variability as illumination
+is reduced. These results support robust convex regression
+as a practical baseline, while distinguishing optimization ac-
+curacy from geometric accuracy and implementation speed
+from properties of the loss itself.
+1 Introduction
+Recovering local surface orientation is a basic component of
+three-dimensional reconstruction. In calibrated photometric
+stereo, a fixed camera observes the same object under known
+lighting directions. Under a Lambertian approximation, in-
+tensity is linear in a scaled surface normal, so least squares
+offers a simple solution [1]. Real objects violate this approx-
+imation: shadows suppress measurements, highlights intro-
+duce large positive residuals, and interreflection changes the
+apparent illumination. A small number of large residuals can
+dominate a squared-error fit.
+Robust losses offer a controlled way to reduce this in-
+fluence without training a network or estimating additional
+scene variables. Absolute loss grows linearly, while Huber
+loss is quadratic near zero and linear in its tails [ 2]. With
+known lighting, all three fitting problems are convex. This
+setting is well suited to studying the relationship between a
+physical approximation, a convex objective, and a numerical
+solution. Convexity alone, however, does not ensure that a
+finite iterative run is accurate, nor that the model describes
+the real image formation process.
+This project asks three questions. How much do robust
+losses improve normal estimation under a fixed preprocess-
+ing protocol? What computational cost accompanies that im-
+provement when solvers meet a stated numerical tolerance?
+How does the comparison change with fewer lights? We ad-
+dress these questions through a unified formulation, an im-
+plementation with primal–dual diagnostics, and real-data ex-
+periments with separate threshold validation, repeated tim-
+ing, and matched light subsets. The contribution is this con-
+trolled optimization study; the losses, sparse-error interpre-
+tation, and numerical algorithms are established tools.
+2 Related Work
+Woodham’s photometric stereo formulation uses illumina-
+tion changes at a fixed viewpoint to infer surface orienta-
+tion [1]. Robust statistical estimation limits the effect of large
+residuals; Huber’s loss combines quadratic and linear behav-
+ior [ 2]. In photometric stereo, Ikehata et al. [ 3] explicitly
+model non-Lambertian corruption as sparse errors and dis-
+cuss L1 relaxation of a sparsity-penalized formulation before
+developing a sparse Bayesian approach. Our Huber sparse-
+error model overlaps with that established convex alternative.
+We do not claim to introduce sparse-error photometric stereo
+or to reproduce their Bayesian method.
+DiLiGenT supplies calibrated images and ground-truth
+normals for evaluating methods on objects with varied ge-
+ometry and reflectance [ 4]. We use it for a within-protocol
+comparison, rather than a leaderboard claim. The optimiza-
+tion analysis follows standard convex duality [ 5]; the imple-
+mentations use scaled ADMM [ 6] and accelerated gradient
+iterations with adaptive restart [ 7]. Our focus is the inter-
+action of these choices with numerical stopping and normal
+estimation, not an advance over modern photometric stereo
+systems.
+3 Convex Regression Formulation
+3.1 Observation model and normalization
+For one foreground pixel, let 𝑏 ∈ R𝑚 collect the intensity-
+corrected grayscale observations and let 𝐿 ∈ R𝑚×3 contain
+known lighting directions as rows 𝑙⊤
+𝑖 . The simplified model
+is
+𝑏𝑖 = 𝜌𝑙 ⊤
+𝑖 𝑛 + 𝜖𝑖, ∥𝑛∥2 = 1, (1)
+where 𝜌 is an effective diffuse albedo and 𝜖𝑖 includes noise
+and model mismatch. The model does not explicitly resolve
+shadows, specular reflection, or interreflection.
+1

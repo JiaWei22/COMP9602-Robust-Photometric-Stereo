@@ -1,0 +1,11 @@
+Figure 2: Qualitative comparison at 96 lights: bear illustrates a clear improvement over L2, while harvest illustrates persistent difficulty.
+These are deliberately selected contrasting cases, not a random sample. Normal colors encode (𝑛 + 1)/2; error maps use a common 0–60◦
+display scale, with larger errors clipped only for visualization. Labels give unclipped MAE. White regions are outside the object or have
+invalid ground truth. Robust fitting reduces some errors but leaves substantial model mismatch on harvest.
+alternating direction method of multipliers,” Founda-
+tions and Trends in Machine Learning , vol. 3, no. 1, pp.
+1–122, 2011.
+[7] B. O’Donoghue and E. Candès, “Adaptive restart for ac-
+celerated gradient schemes,” Foundations of Computa-
+tional Mathematics, vol. 15, no. 3, pp. 715–732, 2015.
+5

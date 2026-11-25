@@ -1,0 +1,112 @@
+Table 1: Accuracy (mean angular error in degrees) and solve time
+with 96 lights. The macro average weights the eight test objects
+equally. Rounded L1/Huber ties are not broken. Time is the mean
+of per-object medians over three repetitions.
+Object L2 L1 Huber
+Bear 8.94 7.22 7.22
+Buddha 15.13 12.42 12.42
+Cat 8.45 7.16 7.16
+Cow 25.61 23.79 23.78
+Goblet 18.66 16.15 16.15
+Harvest 30.55 28.25 28.25
+Pot2 14.79 13.26 13.25
+Reading 19.12 13.17 13.17
+Macro MAE ( ◦) 17.65 15.18 15.18
+Solve time (s) 0.011 9.074 1.045
+Equal-object validation MAE selects 𝜂 = 0.01, which is
+frozen for all test objects and light counts. Validation MAE
+is 5.236◦ at 0.01 and 5.281◦ at 0.03, rising to 6.431◦ at 1.
+Since the selected value lies at the grid boundary and only
+two objects are used, it is a best-on-grid choice, not a glob-
+ally optimal or broadly validated threshold.
+For valid ground-truth normals, angular error is
+arccos(clip( ˆ𝑛⊤𝑛gt, −1, 1)) in degrees. We average over
+pixels within each object and then equally across objects.
+Ground truth must be finite with norm above 10−8; 73
+invalid pot2 pixels are excluded identically for all methods,
+leaving 304,391 evaluated test pixels. Solving still uses the
+full foreground masks. Nonfinite or near-zero predictions
+(norm at most 10−12) incur 180◦; none occurred. All 96
+bear images are retained, and this split and preprocessing
+differ from some published protocols, so we do not compare
+the table directly with leaderboard numbers.
+5.2 Execution and timing protocol
+All main solves use float64 PyTorch 2.4.0 with CUDA 12.1
+on one Huawei Cloud Tesla V100S 32 GB GPU, batching
+8,192 pixels. Across validation, main testing, repeated tim-
+ing and few-light tests, there are 470 recorded solves: 154
+L2, 154 L1 and 162 Huber. The 316 robust solves pass the
+recorded gap criterion; L2’s largest recorded absolute station-
+arity residual is 1.86 × 10−12.
+For each test object, every method is warmed up and timed
+three times with cyclically rotated order and synchronized
+GPU boundaries. Timing includes the entire solve call: light-
+ing preparation, transfers, iterations and certificates. It ex-
+cludes image loading, scale computation, evaluation and sav-
+ing. We report the mean across objects of each object’s
+median time. Few-light LP polishing is excluded from this
+96-light timing comparison. Code and frozen results are
+supplied in the accompanying COMP9602_Source.zip. Its
+README.html identifies the main/timing and few-light entry
+points, configuration paths, and figure-generation command.
+5.3 Accuracy and computational cost
+Table 1 shows that both robust estimators improve over L2 on
+all eight test objects. Macro MAE decreases from 17.654◦
+to 15.176◦ for L1 and 15.177◦ for Huber, about a 14.0% re-
+duction. The L1–Huber difference is only 0.0011◦ in this
+aggregate and is not a meaningful accuracy ranking. A
+small threshold makes Huber approach a scaled absolute loss:
+ℎ 𝜂 (𝑡)/𝜂 → | 𝑡| as 𝜂 → 0. This offers a qualitative explana-
+tion for the near-tie without asserting that the finite-threshold
+objectives are identical.
+The corresponding times are 0.0108 s for L2, 9.0745 s for
+L1, and 1.0454 s for Huber (Fig. 2b). Thus Huber is approxi-
+mately 8.68× faster than the current ADMM implementation
+at almost equal aggregate error. L2 remains much cheaper.
+This is not an intrinsic speed ordering of losses: an alterna-
+tive L1 solver or hardware could change it, and equal normal-
+ized gap thresholds do not imply equal geometric accuracy
+or identical optimization difficulty.
+Figure 1 complements aggregate errors with selected nor-
+mal and error maps. Improvement is not uniform over the sur-
+face. Huber still has approximately 23.78◦ MAE on cow and
+28.25◦ on harvest. These difficult cases demonstrate why
+solving a convex regression accurately is not sufficient for
+accurate geometry under complex reflectance and visibility.
+5.4 Fewer illuminations
+For seeds 0–4, we permute the 96 lighting indices and use
+nested prefixes of length 12, 24 and 48. Indices are shared
+across methods and objects, and all selected lighting matri-
+ces have rank three. Scales are recomputed using only the
+available observations, while 𝜂 remains fixed. For each seed
+we first compute an eight-object macro MAE, then report its
+mean and sample standard deviation across the five seeds.
+These deviations describe subset sensitivity on this test set,
+not population confidence intervals. The 96-light result is
+deterministic and has no seed error bar.
+Figure 2a shows that at 12 lights, macro MAE is 18.301 ±
+0.306◦ for L2, 16.830 ± 0.414◦ for L1, and 16.795 ± 0.406◦
+for Huber. At 24 lights the respective means are 18.037◦,
+16.108◦ and 16.088◦; at 48 lights they are 17.740◦, 15.445◦
+and 15.439◦. Huber’s 48-light mean is only 0.262◦ above
+its 96-light reference. Both robust methods outperform L2
+in 119 of 120 object–seed–count comparisons, but neither
+dominates on every instance. The largest subset variability
+occurs at 12 lights. LP polishing was required for 80,884
+pixel-solve instances in the L1 few-light experiments; this
+count includes repeated pixels across subsets.
+6 Discussion and Conclusion
+The experiments support a bounded practical conclusion:
+under this calibrated model and preprocessing, robust con-
+vex regression improves average normal accuracy over least
+squares, and the implemented Huber solver offers a use-
+ful accuracy–time compromise relative to ADMM-based L1.
+Reduced illumination degrades accuracy and increases sensi-
+tivity to the selected lights. These effects are measured with
+matched observations and a frozen validation threshold.
+Several limits remain. T wo validation objects provide lim-
+ited evidence for threshold transfer; the selected boundary
+value warrants a broader validation study before deployment.
+The study uses one dataset, a scalar residual model and no
+spatial or reflectance-specific constraints. It does not estab-
+4

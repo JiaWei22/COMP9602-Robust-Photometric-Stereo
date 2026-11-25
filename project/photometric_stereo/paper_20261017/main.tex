@@ -1,0 +1,223 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[top=19mm,bottom=20mm,left=18mm,right=18mm,columnsep=6mm]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage{amsmath,graphicx,booktabs,microtype}
+\usepackage{balance}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\title{Robust Calibrated Photometric Stereo via Convex Regression}
+\author{}
+\date{}
+\makeatletter
+\renewcommand{\@maketitle}{%
+  \newpage\null\vskip 1em
+  \begin{center}
+    {\fontsize{16}{19}\selectfont\bfseries\mbox{\@title}\par}
+  \end{center}
+  \vskip 1em}
+\makeatother
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\soft}{\operatorname{soft}}
+\newcommand{\MAE}{\operatorname{MAE}}
+\begin{document}
+\raggedbottom
+\maketitle
+\begin{abstract}
+Photometric stereo estimates normals from images under different illuminations, but shadows and non-Lambertian reflection corrupt its linear model. We compare three established convex estimators---least squares, least absolute deviations, and Huber regression---derive sparse-error and dual interpretations, and check numerical accuracy independently of reconstruction error. On eight held-out DiLiGenT objects with 96 lights, mean angular error averaged equally over objects is $17.65^\circ$ for L2, $15.18^\circ$ for L1, and $15.18^\circ$ for Huber. At the original validation-selected threshold $\eta=0.01$, Huber achieves essentially the same accuracy as L1 while its current implementation takes $1.15$ rather than $9.09$ seconds per object under rescaled primal--dual stopping with repeated timing. Controlled additive-corruption experiments expose the trade-off between Gaussian-noise accuracy and outlier resistance; fewer-light experiments show increasing error and variability as illumination is reduced. The results separate numerical from geometric accuracy and implementation speed from properties of the losses.
+\end{abstract}
+
+\section{Introduction}
+Calibrated photometric stereo estimates surface orientation from fixed-view images under known lighting. The Lambertian approximation makes intensity linear in a scaled normal, enabling least squares~\cite{woodham1980}. Shadows, highlights and interreflection violate this approximation; large residuals can dominate a squared-error fit.
+
+Absolute loss grows linearly; Huber loss is quadratic near zero and linear in its tails~\cite{huber1964}. Both reduce large-residual influence while preserving convexity under known lighting. Their comparison requires separate numerical stopping criteria and geometric evaluation.
+
+In photometric stereo, Ikehata et al.~\cite{ikehata2012} explicitly model non-Lambertian corruption as sparse errors and discuss L1 relaxation of a sparsity-penalized formulation before developing a sparse Bayesian approach. The Huber model studied here corresponds to this established convex alternative, allowing a direct comparison with least squares and absolute-residual fitting under the same observations.
+
+DiLiGenT provides calibrated images and ground-truth normals across varied geometry and reflectance~\cite{shi2019}. We use standard convex duality~\cite{boyd2004}, the alternating direction method of multipliers (ADMM)~\cite{boyd2011}, and accelerated gradient iterations with adaptive restart~\cite{restart2015}.
+
+We first connect standard convex losses to implementable algorithms and numerical optimality checks. We then ask when robust losses improve normal recovery and how illumination, corruption and stopping tolerance affect accuracy and cost. Held-out objects, repeated timing and controlled contamination support this comparison; no new loss or algorithm is proposed.
+
+\section{Convex Regression Formulation}
+\subsection{Observation model and normalization}
+For one foreground pixel, let $b\in\mathbb R^m$ collect the intensity-corrected grayscale observations and let $L\in\mathbb R^{m\times3}$ contain known lighting directions as rows $l_i^\top$. The simplified model is
+\begin{equation}
+ b_i=\rho l_i^\top n+\epsilon_i,\qquad \|n\|_2=1,
+\end{equation}
+where $\rho\ge0$ is an effective diffuse albedo and $\epsilon_i$ includes noise and model mismatch. The model does not explicitly resolve shadows, specular reflection, or interreflection.
+
+The data are divided by an observation-derived positive scale,
+\begin{equation}
+ s=\max\{\operatorname{median}_i|b_i|,10^{-6}\},\quad y=b/s,
+ \label{eq:scale}
+\end{equation}
+and we optimize $g=\rho n/s$. Thus $y\approx Lg$; for positive albedo, a nonzero estimate gives $\hat n=\hat g/\|\hat g\|_2$. Zero albedo carries no normal information in this model. The scale is fixed before optimization. We impose no unit-length constraint on $g$; joint estimation of unknown lighting is outside scope. Stored $g$ values are in normalized units, so their lengths are not original-unit albedos.
+
+\subsection{Objectives, convexity, and existence}
+Writing $r(g)=y-Lg$, the three objectives are
+\begin{align}
+ P_2(g)&=\tfrac12\|r(g)\|_2^2,& P_1(g)&=\|r(g)\|_1,\nonumber\\
+ P_H(g)&=\sum_{i=1}^{m}h_\eta(r_i(g)),&&\eta>0,
+ \label{eq:objectives}
+\end{align}
+where
+\begin{equation}
+ h_\eta(t)=\begin{cases}t^2/2,&|t|\le\eta,\\
+ \eta|t|-\eta^2/2,&|t|>\eta.
+ \end{cases}
+\end{equation}
+The full-image problem sums these objectives over pixels, with no spatial regularization. All penalties are elementwise, and objectives sum over lights rather than average them. The Huber threshold is defined in normalized units; $h_\eta(t/s)=s^{-2}h_{s\eta}(t)$, so its original-unit threshold is pixel dependent. Positive scaling preserves corresponding exact L2 and L1 solution sets up to scale, but is part of the Huber model specification.
+
+\paragraph{Proposition 1.} For fixed $L,y$, the objectives in Eq.~\eqref{eq:objectives} are convex. If $L$ has column rank three, they attain minima, and the L2 minimizer is unique.
+\paragraph{Proof.} The residual is affine, square and absolute losses are convex, and $h_\eta'(t)=\clip(t,-\eta,\eta)$ is nondecreasing. Affine composition and summation preserve convexity. Full rank gives $\|Lg\|_2\ge\sigma_{\min}(L)\|g\|_2$, so $\|y-Lg\|_2\to\infty$ as $\|g\|_2\to\infty$. L2 and L1 are therefore coercive; $h_\eta(t)\ge\eta|t|-\eta^2/2$ gives the same property for Huber. Continuity implies attainment. Finally, $L^\top L\succ0$ gives L2 uniqueness. $\square$
+
+Full rank alone does not imply uniqueness for the robust objectives. Nor does convexity imply that the estimated normal matches the physical surface: it describes the optimization model, not the accuracy of the imaging approximation.
+
+\subsection{Sparse errors and optimality conditions}
+The standard sparse-error formulation~\cite{ikehata2012} is equivalent to Huber regression:
+\begin{equation}
+ \min_{g,e}\ \tfrac12\|y-Lg-e\|_2^2+\eta\|e\|_1.
+ \label{eq:sparse}
+\end{equation}
+For fixed $g$, scalar optimality gives $0\in e_i-r_i+\eta\partial|e_i|$, hence $e_i^\star=\soft(r_i,\eta)$, where $\soft(t,\eta)=\operatorname{sign}(t)\max\{|t|-\eta,0\}$. Substituting this expression yields exactly $h_\eta(r_i)$. This proves equivalence and explains why large residuals can enter an explicit error term. It does not guarantee recovery of the true shadow or highlight support. Introducing $t\ge |e|$ turns Eq.~\eqref{eq:sparse} into a convex quadratic program; L1 has the linear-program epigraph $\min_{g,t}\mathbf{1}^\top t$ subject to $-t\le y-Lg\le t$.
+
+For a residual loss $F$ with convex conjugate $F^*(u)=\sup_r\{u^\top r-F(r)\}$, introduce $r=y-Lg$ and the Lagrangian $F(r)+u^\top(y-Lg-r)$. Minimization over $g,r$ yields
+\begin{equation}
+ \max_{L^\top u=0}\ y^\top u-F^*(u).
+\end{equation}
+For L1, $F^*$ is zero on $\|u\|_\infty\le1$ and infinite elsewhere. For Huber, it is $\|u\|_2^2/2$ on $\|u\|_\infty\le\eta$ and infinite elsewhere. Therefore
+\begin{align}
+ D_1(u)&=y^\top u,&\|u\|_\infty&\le1,\nonumber\\
+ D_H(u)&=y^\top u-\tfrac12\|u\|_2^2,&\|u\|_\infty&\le\eta,
+ \label{eq:duals}
+\end{align}
+with $L^\top u=0$ in both cases. The residual losses are finite and continuous everywhere, and the affine equality is feasible; the relative-interior constraint qualification gives strong duality~\cite{boyd2004}.
+
+For L2, stationarity is $L^\top(Lg-y)=0$. For the robust losses, the Karush--Kuhn--Tucker (KKT) conditions are $r=y-Lg$, $L^\top u=0$, and $u\in\partial F(r)$. For L1, $u_i=\operatorname{sign}(r_i)$ when $r_i\ne0$, while $u_i\in[-1,1]$ at zero. For Huber, $u=\clip(r,-\eta,\eta)$. Equivalently, in Eq.~\eqref{eq:sparse}, $u=y-Lg-e$ and $u\in\eta\partial\|e\|_1$. These conditions characterize a global optimum without asserting that it is unique.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/revision_v6_20261020/qualitative_compact.pdf}
+\caption{Primary-protocol qualitative comparison at 96 lights: bear illustrates improvement over L2, while cow and harvest illustrate persistent difficulty. These contrasting cases are deliberately selected. Normal colors encode $(n+1)/2$; error maps share a $0$--$60^\circ$ display scale. Labels give unclipped mean angular error (MAE). White regions are outside the object or have invalid ground truth.}
+\label{fig:qual}
+\end{figure*}
+
+\section{Numerical Methods}
+\subsection{Solvers}
+L2 is computed as $g=L^\dagger y$ using a singular value decomposition (SVD) pseudoinverse. ADMM is chosen for L1 because its nonsmooth residual term admits a closed-form soft-threshold step; Huber instead has a Lipschitz gradient suitable for first-order iteration. For L1, scaled ADMM splits the constraint $Lg+e-y=0$. Here $e$ denotes the full residual, unlike the sparse corruption variable in Eq.~\eqref{eq:sparse}. Starting from $e^0=w^0=0$, with scaled multiplier $w$ and penalty $\beta=1$, its updates are
+\begin{align}
+ g^{k+1}&=L^\dagger(y-e^k-w^k),\nonumber\\
+ e^{k+1}&=\soft(y-Lg^{k+1}-w^k,1),\nonumber\\
+ w^{k+1}&=w^k+Lg^{k+1}+e^{k+1}-y.
+ \label{eq:admm}
+\end{align}
+The dual candidate under our sign convention is $u=-w$. The closed proper convex split objectives and existence of a saddle point ensure asymptotic residual and objective convergence for exact ADMM updates~\cite{boyd2011}; this does not guarantee a finite iteration budget. Main 96-light experiments allow 30,000 iterations. Few-light experiments use a hybrid protocol: up to 3,000 ADMM iterations, followed by the same L1 linear program (LP) solved with HiGHS only for unresolved pixels, with the gap then recomputed. LP completion preserves the objective, but nonunique L1 optima can give different normals. Hybrid solves are excluded from ADMM-only timing.
+
+For Huber with full-column-rank $L$, factor $L=QR$ with $Q^\top Q=I$ and set $x=Rg$. The objective and gradient become
+\begin{align}
+ f(x)&=\sum_i h_\eta(y_i-(Qx)_i),\nonumber\\
+ \nabla f(x)&=-Q^\top\clip(y-Qx,-\eta,\eta).
+\end{align}
+Nonexpansiveness of clipping gives $\|\nabla f(x)-\nabla f(z)\|_2\le\|x-z\|_2$, allowing a unit gradient step. Starting with $x^0=z^0=Q^\top y$ and $t_0=1$, we use
+\begin{align}
+ x^{k+1}&=z^k-\nabla f(z^k),\nonumber\\
+ \bar t_{k+1}&=(1+\sqrt{1+4t_k^2})/2.
+\end{align}
+If $\langle z^k-x^{k+1},x^{k+1}-x^k\rangle>0$, set $z^{k+1}=x^{k+1}$ and $t_{k+1}=1$; otherwise use $t_{k+1}=\bar t_{k+1}$ and set $z^{k+1}=x^{k+1}+[(t_k-1)/t_{k+1}](x^{k+1}-x^k)$~\cite{restart2015}. Decisions are per pixel; recover $g$ by a triangular solve. The main experiments allow up to 30,000 Huber iterations. QR changes coordinates, not the loss. We claim neither monotonicity nor an unconditional accelerated rate for the restarted implementation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/revision_v6_20261020/comparison_v6.pdf}
+\caption{Sensitivity to observations and loss parameters. (a) Earlier few-light protocol: five-seed means and sample deviations; the 96-light reference has no seed error bar. (b) Expanded two-object validation under rescaled stopping. (c,d) Controlled positive and symmetric additive contamination at $\sigma=0.03$: means and sample deviations over five seeds of 1,024 normals. Both Huber thresholds are fixed in advance; $0.01$ is the real-data primary setting and $0.1$ a sensitivity arm. Synthetic solves use a $10^{-5}$ gap with L1 LP completion when needed; no synthetic timing comparison is made.}
+\label{fig:comparison}
+\end{figure*}
+
+\subsection{Stopping and independent checks}
+A feasible dual value is a lower bound on the minimum objective. Its difference from the current objective measures how much optimization error may remain. For L1 take $v=-w$; for Huber take $v=\clip(r,-\eta,\eta)$. With $a=1$ or $\eta$, respectively, construct
+\begin{equation}
+ v_0=(I-LL^\dagger)v,\qquad
+ u=\frac{v_0}{\max\{1,\|v_0\|_\infty/a\}}.
+\end{equation}
+Here $LL^\dagger$ projects onto the column space of $L$, so $v_0$ lies in $\ker(L^\top)$. Scaling preserves this equality while enforcing the infinity-norm bound; in exact arithmetic, $u$ is therefore dual feasible. Weak duality then gives $0\le P(g)-P^\star\le P(g)-D(u)$. Every 25 iterations and at the cap, we check the per-pixel quantity
+\begin{equation}
+ \gamma=\frac{P(g)-D(u)}{1+|P(g)|+|D(u)|}\le10^{-4}.
+ \label{eq:gap}
+\end{equation}
+Every pixel in a chunk must pass, and every chunk must pass for an iterative run to be accepted. For L1, the primal is $\|y-Lg\|_1$, not the norm of a possibly infeasible split variable. Values below $-10^{-8}$ trigger an error; smaller-magnitude negative values are tolerated as roundoff.
+
+\begin{samepage}
+Because the additive 1 makes this stopping rule scale dependent, our primary protocol uses $\widetilde P_H=P_H/\eta$ and $\widetilde D_H=D_H/\eta$. Positive scaling preserves minimizers and the primal--dual bound, giving
+\begin{equation}
+ \widetilde\gamma_H=\frac{P_H-D_H}{\eta+|P_H|+|D_H|}.
+ \label{eq:matched-gap}
+\end{equation}
+\end{samepage}
+The scaled Huber loss has unit tail slope, matching L1. This makes tolerance units more comparable, without equating objective or angular errors. The Huber updates remain unchanged; only stopping changes. The primary 96-light and controlled synthetic experiments use Eq.~\eqref{eq:matched-gap}; the earlier few-light study uses Eq.~\eqref{eq:gap}.
+
+Float64 projection satisfies dual equalities only approximately, so these are numerical diagnostics rather than interval-arithmetic bounds. The denominator in Eq.~\eqref{eq:gap} is not $P^\star$, and the tolerance does not directly bound angular error. L2 is a direct solve with recorded stationarity residuals, not a gap-gated iterative method.
+
+Independent least-squares, linear-program and analytic-gradient Broyden--Fletcher--Goldfarb--Shanno (BFGS) checks verify objectives, not normal uniqueness. For the controlled experiment below, 360 checks cover one pixel per condition and 20 LP-completed pixels across four estimators; maximum scaled objective discrepancy is $1.93\times10^{-6}$, within the $10^{-5}$ tolerance. Separately, 178 difficult real-data Huber fits checked at $10^{-8}$ agree with BFGS to $3.41\times10^{-15}$ relative objective discrepancy.
+
+
+
+\section{Experiments}
+\subsection{Data, validation, and evaluation}
+We use the ten-object DiLiGenT dataset~\cite{shi2019}, with 96 illuminations and $512\times612$ images. Ball and pot1 are reserved for threshold validation; the other eight objects form the test set. This is a project-specific split, not the dataset's official train/test partition. The supplied images are processed as uint16 values divided by 65,535, corrected by each light's channelwise intensity, and averaged over RGB before Eq.~\eqref{eq:scale}. No per-image contrast adjustment, test-normal-driven rotation, or spatial regularization is applied.
+
+The original Huber candidate grid is $\{0.01,0.03,0.1,0.3,1\}$. Equal-object validation MAE selects $\eta=0.01$, which is frozen for all test objects and light counts. Section~\ref{sec:sensitivity} examines this boundary choice on a wider grid.
+
+For valid ground-truth normals, angular error is $\arccos(\clip(\hat n^\top n_{\rm gt},-1,1))$ in degrees. We average over pixels within each object and then equally across objects. Ground truth must be finite with norm above $10^{-8}$; 73 invalid pot2 pixels are excluded identically for all methods, leaving 304,391 evaluated test pixels. Solving still uses the full foreground masks. Nonfinite or near-zero predictions (norm at most $10^{-12}$) incur $180^\circ$; none occurred. All 96 bear images are retained, and this split and preprocessing differ from some published protocols, so we do not compare the table directly with leaderboard numbers.
+
+\subsection{Execution and timing protocol}
+All main solves use float64 PyTorch 2.4.0 with CUDA 12.1 on one Huawei Cloud Tesla V100S 32 GB GPU, batching 8,192 pixels. The primary 96-light comparison fixes $\eta=0.01$, uses Eq.~\eqref{eq:matched-gap} for Huber and Eq.~\eqref{eq:gap} for L1, and allows 30,000 iterations without LP fallback. All iterative solves satisfy their per-pixel gap criterion.
+
+\begin{samepage}
+For each test object, every method is warmed up and timed three times with cyclically rotated order and synchronized GPU boundaries. Timing includes lighting preparation, transfers, iterations and certificates, but excludes image loading, scale computation, evaluation and saving. We report the mean across objects of each object's median time. Few-light LP polishing is excluded from this comparison. Frozen protocols, certificates and reproduction instructions accompany \texttt{COMP9602\_Source.zip}.
+\par
+\end{samepage}
+
+\subsection{Accuracy and computational cost}
+\begin{table}[H]
+\centering\small
+\caption{Primary-protocol accuracy (mean angular error in degrees) and solve time with 96 lights. Huber uses $\eta=0.01$ and rescaled stopping. Macro MAE weights the eight objects equally. Time is the mean of per-object medians over three repetitions.}
+\label{tab:main}
+\input{tables/main_results.tex}
+\end{table}
+Table~\ref{tab:main} shows that both robust estimators improve over L2 on all eight test objects. Macro MAE decreases from $17.654^\circ$ to $15.176^\circ$ for L1 and $15.177^\circ$ for Huber, about a 14.0\% reduction. The L1--Huber difference is only $0.0011^\circ$ in this aggregate and is not a meaningful accuracy ranking. The Huber definition gives $0\le |t|-h_\eta(t)/\eta\le\eta/2$, hence $0\le P_1(g)-P_H(g)/\eta\le m\eta/2$. This uniform objective bound explains the near-L1 regime at small thresholds, but does not bound the difference between estimated normals.
+
+
+Mean solve times are $0.0112$, $9.0916$ and $1.1544$ s for L2, L1 and Huber. Huber is $7.88\times$ faster than this ADMM implementation of L1; L2 remains much cheaper. Paired stopping-scale controls leave rounded MAE unchanged; the tolerance study below examines how this implementation-specific speed advantage changes.
+
+Figure~\ref{fig:qual} shows spatially uneven improvement: Huber retains $23.78^\circ$ MAE on cow and $28.25^\circ$ on harvest. Accurate optimization cannot remove reflectance and visibility mismatch. This single-dataset comparison does not establish superiority over Bayesian or learned photometric stereo methods.
+
+\subsection{Fewer illuminations}
+Seeds 0--4 define nested 12/24/48-light subsets shared across methods and objects; all lighting matrices retain rank three. Recomputing scales from available observations changes the original-unit threshold $s\eta$ despite fixed $\eta=0.01$. Curves therefore assess the full normalization protocol. Error bars are sample standard deviations of five seed-level eight-object macro MAEs, describing subset sensitivity rather than population confidence intervals. L1 requires 80,884 LP-completed pixel-solve instances, including repeats across subsets.
+
+
+Figure~\ref{fig:comparison}a shows that at 12 lights, macro MAE is $18.301\pm0.306^\circ$ for L2, $16.830\pm0.414^\circ$ for L1, and $16.795\pm0.406^\circ$ for Huber. Huber's 48-light mean is only $0.262^\circ$ above its 96-light reference. Both robust methods outperform L2 in 119 of 120 object--seed--count comparisons; the exception is cow with 12 lights at seed 2 ($25.82^\circ$ for L2 versus $26.30/26.25^\circ$ for L1/Huber). The largest variability occurs at 12 lights: robust fitting reduces error but cannot fully compensate for missing illuminations.
+
+
+\subsection{Stopping-scale and threshold sensitivity}
+\label{sec:sensitivity}
+On shared 1,024-pixel subsets per object, uniformly sampled with seed 9602 before examining errors, tightening tolerance from $10^{-3}$ to $10^{-5}$ changes macro MAE by less than $0.0011^\circ$ for either robust method. Single-run subset timings favor L1 at $10^{-3}$ ($0.115$ versus $0.128$ s), so the primary timing advantage is not universal.
+
+Extending the validation grid with $0.001$ and $0.003$ under rescaled stopping gives almost identical MAEs ($5.2284^\circ$), versus $5.2358^\circ$ at $0.01$ (Fig.~\ref{fig:comparison}b). All 14 fits pass. Freezing the best value, $0.001$, before testing improves MAE by only $0.0014^\circ$. This flat response does not identify a meaningful optimum, and two validation objects provide limited evidence for threshold transfer.
+
+\balance
+\subsection{Controlled additive contamination}
+To isolate noise and outlier effects, five independent seeds generate 96 unit lighting directions and 1,024 unit normals uniformly in solid angle within $25^\circ$ of $+z$. Albedos are uniform on $[0.5,1]$, so all clean intensities $b^0=L(\rho n)$ are positive. We add Gaussian noise $\sigma Z$, with $\sigma\in\{0.01,0.03\}$, and independent sparse corruption $B\odot A$ or $B\odot A\odot S$, where $A\sim U[0.3,1]$ and $S\in\{-1,+1\}$ is equiprobable. These amplitudes are in original intensity units. The mask $B=\mathbf{1}\{U<p\}$ uses $p\in\{0,0.1,0.2,0.3\}$; shared draws give nested masks, and the $p=0$ condition is counted once. All methods receive identical observations and the observation-derived scale in Eq.~\eqref{eq:scale}. No clipping is applied: the symmetric case can have negative observations and is a regression stress test, not a physical shadow model.
+
+Huber thresholds $0.01$ and $0.1$ are fixed before this experiment; the latter is a sensitivity arm. All iterative solves use a $10^{-5}$ gap tolerance. All 280 solves pass; L1 needs same-objective LP completion for 52 pixel-solve instances after 30,000 ADMM iterations. This study compares accuracy, not speed. We report means and sample deviations of five seed-level MAEs.
+
+Figure~\ref{fig:comparison}c--d shows the $\sigma=0.03$ setting. Without gross corruption, L2 attains $1.44^\circ$, versus $1.81^\circ$ for L1 and $1.71/1.44^\circ$ for Huber at $0.01/0.1$. At 30\% positive contamination, errors become $12.25^\circ$, $3.24^\circ$, and $3.16/4.18^\circ$, respectively; symmetric contamination gives $17.07^\circ$, $2.66^\circ$, and $2.57/3.26^\circ$. 
+
+Thus the larger Huber threshold retains near-L2 accuracy under Gaussian noise, while the smaller threshold better tolerates these gross errors. The complete two-noise-level results accompany the code. These independent additive errors do not reproduce complex materials or spatially correlated corruption; the observed trade-off is specific to the tested conditions.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

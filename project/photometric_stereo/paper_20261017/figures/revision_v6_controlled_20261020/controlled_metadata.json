@@ -1,0 +1,6 @@
+{
+  "input_results": "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v6_bundle_20261020/revision_v6_controlled_lp_20261020",
+  "summary_sha256": "ded05a765dbcacf4237790579dc8efff356249f4ff988145b559a2867c0212f9",
+  "source_sha256": "3e16d1e6065e611be614d30bda499d4238e5792bf77436e9835fb7a4cae79705",
+  "caption": "Controlled synthetic regression at Gaussian noise standard deviation 0.03 in absolute intensity units. Points and error bars are means and sample standard deviations over five independent seeds, each with 1,024 pixels and 96 lights. Corruption masks are nested and shared across estimators. The zero-corruption setting is shared by both panels. Huber thresholds 0.01 and 0.1 are fixed before evaluation. Symmetric contamination may produce negative observations; it models residual contamination rather than physical shadows."
+}

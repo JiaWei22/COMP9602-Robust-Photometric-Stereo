@@ -1,0 +1,121 @@
+The data are divided by an observation-derived positive
+scale,
+𝑠 = max{ median𝑖 | 𝑏𝑖 | , 10−6} , 𝑦 = 𝑏/𝑠, (2)
+and we optimize 𝑔 = 𝜌𝑛/𝑠. Thus 𝑦 ≈ 𝐿𝑔 and ˆ𝑛 = ˆ𝑔/∥ ˆ𝑔∥2 for
+a nonzero estimate. The scale is fixed before optimization.
+We impose no unit-length constraint on 𝑔; joint estimation
+of unknown lighting is outside scope. Stored 𝑔 values are in
+normalized units, so their lengths are not original-unit albe-
+dos.
+3.2 Objectives, convexity, and existence
+Writing 𝑟 (𝑔) = 𝑦 − 𝐿𝑔, the three objectives are
+𝑃2(𝑔) = 1
+2 ∥𝑟 (𝑔) ∥2
+2, 𝑃1(𝑔) = ∥𝑟 (𝑔) ∥1,
+𝑃𝐻 (𝑔) =
+𝑚∑
+𝑖=1
+ℎ 𝜂 (𝑟𝑖 (𝑔)), 𝜂 > 0, (3)
+where
+ℎ 𝜂 (𝑡) =
+{
+𝑡2/2, | 𝑡| ≤ 𝜂,
+𝜂| 𝑡| − 𝜂2/2, | 𝑡| > 𝜂. (4)
+The full-image problem sums these objectives over pixels,
+with no spatial regularization. All penalties are elemen-
+twise, and objectives sum over lights rather than average
+them. The Huber threshold is defined in normalized units;
+ℎ 𝜂 (𝑡/𝑠) = 𝑠−2ℎ𝑠 𝜂(𝑡), so its original-unit threshold is pixel
+dependent. Positive scaling preserves corresponding exact
+L2 and L1 solution sets up to scale, but is part of the Huber
+model specification.
+Proposition 1. For fixed 𝐿, 𝑦 , the objectives in Eq. ( 3) are
+convex. If 𝐿 has column rank three, they attain minima, and
+the L2 minimizer is unique.
+Proof. The residual is affine, square and absolute losses are
+convex, and ℎ′
+𝜂 (𝑡) = clip(𝑡, −𝜂, 𝜂) is nondecreasing. Affine
+composition and summation preserve convexity. Full rank
+gives ∥𝐿𝑔 ∥2 ≥ 𝜎min(𝐿) ∥𝑔∥2, so ∥𝑦 − 𝐿𝑔 ∥2 → ∞ as ∥𝑔∥2 →
+∞. L2 and L1 are therefore coercive; ℎ 𝜂 (𝑡) ≥ 𝜂| 𝑡| − 𝜂2/2
+gives the same property for Huber. Continuity implies attain-
+ment. Finally, 𝐿⊤𝐿 ≻ 0 gives L2 uniqueness. □
+Full rank alone does not imply uniqueness for the robust
+objectives. Nor does convexity imply that the estimated nor-
+mal matches the physical surface: it describes the optimiza-
+tion model, not the accuracy of the imaging approximation.
+3.3 Sparse errors and optimality conditions
+Huber regression admits the equivalent formulation
+min
+𝑔,𝑒
+1
+2 ∥𝑦 − 𝐿𝑔 − 𝑒∥2
+2 + 𝜂∥𝑒∥1. (5)
+For fixed 𝑔, scalar optimality gives 0 ∈ 𝑒𝑖 − 𝑟𝑖 + 𝜂𝜕 | 𝑒𝑖 | ,
+hence 𝑒★
+𝑖 = soft(𝑟𝑖, 𝜂). Substituting this expression yields
+exactly ℎ 𝜂 (𝑟𝑖). This proves equivalence and explains why
+large residuals can enter an explicit error term. It does not
+guarantee recovery of the true shadow or highlight support.
+Introducing 𝑡 ≥ | 𝑒| turns Eq. (5) into a convex quadratic pro-
+gram; L1 similarly admits a linear-program epigraph.
+For a residual loss 𝐹, introduce 𝑟 = 𝑦 − 𝐿𝑔 and the La-
+grangian 𝐹 (𝑟) + 𝑢⊤ (𝑦 − 𝐿𝑔 − 𝑟). Minimization over 𝑔, 𝑟
+yields
+max
+𝐿⊤𝑢=0
+𝑦⊤𝑢 − 𝐹∗(𝑢). (6)
+For L1, 𝐹∗ is zero on ∥𝑢∥∞ ≤ 1 and infinite elsewhere. For
+Huber, it is ∥𝑢∥2
+2/2 on ∥𝑢∥∞ ≤ 𝜂 and infinite elsewhere.
+Therefore
+𝐷1(𝑢) = 𝑦⊤𝑢, ∥𝑢∥∞ ≤ 1,
+𝐷 𝐻 (𝑢) = 𝑦⊤𝑢 − 1
+2 ∥𝑢∥2
+2, ∥𝑢∥∞ ≤ 𝜂, (7)
+with 𝐿⊤𝑢 = 0 in both cases. The residual losses are finite
+and continuous everywhere, and the affine equality is feasi-
+ble; the relative-interior constraint qualification gives strong
+duality [5].
+The KKT conditions are 𝑟 = 𝑦 − 𝐿𝑔, 𝐿⊤𝑢 = 0, and
+𝑢 ∈ 𝜕𝐹 (𝑟). For L1, 𝑢𝑖 = sign(𝑟𝑖) when 𝑟𝑖 ≠ 0, while
+𝑢𝑖 ∈ [− 1, 1] at zero. For Huber, 𝑢 = clip(𝑟, −𝜂, 𝜂). Equiv-
+alently, in Eq. ( 5), 𝑢 = 𝑦 − 𝐿𝑔 − 𝑒 and 𝑢 ∈ 𝜂𝜕 ∥𝑒∥1. These
+conditions characterize a global optimum without asserting
+that it is unique.
+4 Numerical Solution and Verifica-
+tion
+4.1 Solvers
+L2 is computed as 𝑔 = 𝐿†𝑦 using an SVD pseudoinverse.
+For L1, scaled ADMM splits the constraint 𝐿𝑔 + 𝑒 − 𝑦 = 0.
+With scaled multiplier 𝑤 and penalty 𝛽 = 1, its updates are
+𝑔𝑘+1 = 𝐿†(𝑦 − 𝑒𝑘 − 𝑤 𝑘),
+𝑒𝑘+1 = soft(𝑦 − 𝐿𝑔 𝑘+1 − 𝑤 𝑘, 1),
+𝑤 𝑘+1 = 𝑤 𝑘 + 𝐿𝑔 𝑘+1 + 𝑒𝑘+1 − 𝑦. (8)
+The dual candidate under our sign convention is 𝑢 = −𝑤.
+Main 96-light experiments allow 30,000 iterations. For few-
+light experiments, a pilot left three pixels above tolerance af-
+ter that cap. The final protocol instead allows 3,000 ADMM
+iterations, then solves the same L1 linear program with
+HiGHS only for unresolved pixels and recomputes the gap.
+This solver change does not retune the statistical model; it
+must nevertheless be distinguished from ADMM-only tim-
+ing.
+For Huber, factor 𝐿 = 𝑄𝑅 with 𝑄⊤𝑄 = 𝐼 and set 𝑥 = 𝑅𝑔.
+The objective and gradient become
+𝑓 (𝑥) =
+∑
+𝑖
+ℎ 𝜂 (𝑦𝑖 − ( 𝑄𝑥)𝑖),
+∇ 𝑓 (𝑥) = −𝑄⊤ clip(𝑦 − 𝑄𝑥, −𝜂, 𝜂). (9)
+Nonexpansiveness of clipping gives ∥∇ 𝑓 (𝑥) − ∇ 𝑓 (𝑧) ∥2 ≤
+∥𝑥 − 𝑧∥2, allowing a unit gradient step. Starting with 𝑥0 =
+𝑧0 = 𝑄⊤𝑦 and 𝑡0 = 1, we use
+𝑥 𝑘+1 = 𝑧𝑘 − ∇ 𝑓 (𝑧𝑘),
+¯𝑡𝑘+1 = (1 +
+√
+1 + 4𝑡2
+𝑘)/2. (10)
+If ⟨𝑧𝑘 − 𝑥 𝑘+1, 𝑥𝑘+1 − 𝑥 𝑘⟩ > 0, set 𝑧𝑘+1 = 𝑥 𝑘+1 and 𝑡𝑘+1 = 1;
+otherwise use 𝑡𝑘+1 = ¯𝑡𝑘+1 and extrapolate with momentum
+2

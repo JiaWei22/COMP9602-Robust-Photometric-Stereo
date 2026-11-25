@@ -1,0 +1,40 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>COMP9602 基础鲁棒回归：运行说明</title><style>body{max-width:980px;margin:40px auto;padding:0 24px;font:17px/1.8 system-ui;color:#243440}pre{white-space:pre-wrap;background:#eef3f6;padding:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd;padding:10px}img{max-width:100%}</style><body>
+<h1>基础鲁棒光度立体：实现与运行记录</h1><p style="padding:18px;background:#e5f5ec"><strong>补充实验全部完成：470次求解均通过收敛检查。</strong>Huber阈值仍为0.01；已完成重复计时和全部8物体的少光照实验。<a href="REAL_RESULTS_REPORT.html">查看最新结果与可视化</a>。下文保留首次启动记录；当前代码为release_v3和release_v4，以新版报告为准。</p>
+<p>2026-10-17。无空间正则、无网络训练；比较同一线性光照模型下的L2、L1和Huber。<a href="../photometric_stereo_plan/COMP9602_鲁棒光度立体_完整项目计划.html">完整项目计划</a>。</p>
+<h2>实现入口</h2><table><tr><th>文件</th><th>职责</th></tr>
+<tr><td>solvers.py</td><td>L2伪逆、L1 ADMM、Huber交替最小化；逐像素原始—对偶gap，float64。</td></tr>
+<tr><td>verify_scipy.py</td><td>NumPy最小二乘、HiGHS线性规划、BFGS解析梯度独立核验；无噪声恢复、CPU/GPU一致性。</td></tr>
+<tr><td>verify.py</td><td>额外的CVXPY/CLARABEL参考检查；不作为当前运行依赖。</td></tr>
+<tr><td>experiment.py</td><td>预处理、合成实验、真实验证/测试、CSV、法线、逐chunk证书与可视化。</td></tr>
+<tr><td>download_mirror.py / check_data.py</td><td>固定版本数据下载、逐文件哈希、维度/强度/光照/GT检查。</td></tr>
+<tr><td>controller.py</td><td>顺序运行核验→180组合成实验→等待数据校验→真实验证与测试。</td></tr>
+<tr><td>summarize.py</td><td>合成5种子均值/标准差、完整性检查和折线图。</td></tr></table>
+<h2>远程目录与执行</h2><p>2026-10-17 16:59（服务器时间）已通过1023文件及10物体校验，控制器PID 352819进入真实数据验证→测试阶段。pot2有73个无效GT像素，统一按公共评测区域处理。此处是启动快照；最新状态以远程status与日志为准。</p><pre>主机：115.175.26.32（已配置SSH密钥）
+根目录：/data/comp9602_ps_20261017
+正式代码：release_v2/
+正式Python：runtime/bin/python
+正式合成：runs/synthetic_v2/
+正式真实：runs/real_v2/
+进度：controller_v2_status.json
+日志：controller_v2.log
+输入校验：data/READY.json
+冻结参数：runs/real_v2/frozen_eta.json（验证结束后产生）
+结果完整标记：各run目录下COMPLETE.json
+环境记录：runtime_freeze.txt；每run的environment.json含代码SHA256</pre>
+<p>运行环境通过项目独立venv引用既有环境的只读包路径；没有修改既有研究环境。另一个venv用于可选参考工具安装，与正式runtime隔离。正式版本只用GPU0，控制器逐阶段串行运行。程序拒绝重复使用已存在的输出目录；失败后保留现场，新建run，不能直接覆盖重跑。</p>
+<pre>cd /data/comp9602_ps_20261017/release_v2
+../runtime/bin/python verify_scipy.py ../verification_new.json
+CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 \
+  ../runtime/bin/python experiment.py synthetic --out ../runs/synthetic_new
+CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 \
+  ../runtime/bin/python experiment.py real --data ../data/pmsData --out ../runs/real_new
+../runtime/bin/python summarize.py ../runs/synthetic_new</pre>
+<h2>已完成的核验与合成实验</h2>
+<p>独立参考检查最大目标相对差约3.31×10⁻¹⁰。正式180组合成实验全部达到逐像素归一化gap≤10⁻⁴。最初3000轮试跑中少量L1像素未达标，所以保留v1试跑，以30000轮上限运行v2；没有放松容差。主求解耗时包含chunk传输和证书检查，不是纯GPU内核时间；正式性能结论仍需同设置重复计时。</p>
+<p>下面是10,000像素、96光照、5种子的受控合成结果。光照和法线都在+z的25°锥体内，全部观测满足正点积；反照率Uniform[0.5,1]，异常为正向Uniform[0.3,1]加性扰动。Huber固定η=0.1。这些结果不能代表任意反射、真实阴影或真实物体。</p>
+<img src="results/synthetic_v2/synthetic_comparison.png" alt="三种噪声强度下L2 L1 Huber误差对比">
+<p>σ=0.01、20%异常时：L2=11.208°，L1=0.810°，Huber=2.185°；同噪声且无异常时L2/Huber=0.481°、L1=0.601°。说明鲁棒性与纯高斯噪声下效率存在权衡，不能预设Huber始终最好。</p>
+<h2>真实数据协议</h2><p>10个物体，ball/pot1仅验证；其余8个测试。验证集在η={0.01,0.03,0.1,0.3,1}中选择等物体平均MAE最低者，写入冻结文件再开始测试。三种方法共享全部96光照、原分辨率mask、逐通道光强校正、RGB平均与逐像素median尺度。pot2存在无效GT；仍估计整个物体mask，只在评测时对所有方法使用相同的有限且非零GT区域，单列invalid_gt_pixels。该处理已通过零预测、NaN预测和无效GT的边界测试。GT不传入求解器。保存normal和角误差数组；误差图固定0–60°；每物体报告MAE/中位数/P90/失败率/求解时间/收敛状态，最后按8物体等权汇总。</p>
+<p>官方zip触发Google Drive配额限制。数据来自<a href="https://github.com/ZhuokunYao/GPS_NET">GPS-Net作者仓库</a>提交1f459a6c0506b958edf85721c448b78ab24da4c1；1023个文件均以Git blob或LFS SHA256验证，再在云端复核SHA256。未与官方zip逐字节比较。bear保留96光照，不与舍弃前20张的论文数字直接比较。数据来源和文件hash见data/source_manifest.json。</p>
+<p>未达标像素不会静默忽略；chunk内任一像素不达标就标记该case未充分收敛。真实8物体全部完成前，不形成最终方法排名。本轮不含光照子集消融、深度积分或5页最终报告；这些按项目计划后续推进。</p>
+</body></html>

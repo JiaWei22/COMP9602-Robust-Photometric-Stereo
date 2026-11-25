@@ -1,0 +1,50 @@
+paper_maturity_profile:
+  date: 2026-10-17
+  target: COMP9602 five-page double-column application case study
+  calibration_basis: primary-source full-paper structure inspection; no template imitation
+  anchor_papers:
+    - paper: Ikehata et al., CVPR 2012
+      source: https://satoshi-ikehata.github.io/SBLPS_cvpr2012.pdf
+      why_relevant: closest sparse-error photometric-stereo formulation
+      useful_pattern: >-
+        State imaging assumptions before introducing the matrix model; derive the
+        per-pixel problem before the solver. Pair angular-error tables with normal
+        maps and common-scale error maps. Discuss image count and computational cost.
+      inspected_sections: introduction; model and sparse relaxation; Bayesian solver and comparison; synthetic and real experiments; conclusion and references
+    - paper: O'Donoghue and Candes, adaptive restart, 2012 author preprint of 2015 article
+      source: https://candes.su.domains/publications/downloads/adap_restart_paper.pdf
+      why_relevant: restart algorithm used in the Huber implementation
+      useful_pattern: >-
+        Explain the numerical behavior motivating restart, separate its update rule
+        from assumptions used in convergence analysis, then use experiments to
+        discuss behavior beyond the proved regime.
+      inspected_sections: introduction; gradient schemes; fixed/adaptive restart; quadratic analysis; numerical examples; conclusion and references
+    - paper: Shi et al., CVPR 2016 predecessor of TPAMI 2019 DiLiGenT article
+      source: https://www.cv-foundation.org/openaccess/content_cvpr_2016/papers/Shi_A_Benchmark_Dataset_CVPR_2016_paper.pdf
+      why_relevant: dataset and evaluation framing
+      inspection_status: supplementary calibration; introduction/taxonomy inspected, later-page fetches timed out
+      useful_pattern: make image-formation assumptions and evaluation population explicit before comparing methods
+  expected_shape:
+    story: >-
+      Real reflectance violates least squares assumptions. Standard robust convex
+      alternatives are assessed after numerical solution accuracy is checked.
+    section_depth: >-
+      A short introduction and related-work paragraph; enough model/duality/algorithm
+      detail to reproduce the approach; experiment design, three primary comparisons,
+      and limitations. Complete derivations can remain in the separate theory notes.
+    evidence: >-
+      Eight-object angular errors; repeated solve timing; 12/24/48-light repeated
+      subsets against the deterministic 96-light reference; two representative
+      qualitative objects including a difficult case.
+    references: seven verified core bibliographic entries, cited at relevant claims
+    layout_density: >-
+      Readable double columns with compact aligned equations. One main table,
+      one normal/error-map figure, and one light-count plot; captions explain metric,
+      aggregation and fairness conditions rather than only naming a figure.
+  gaps_to_fix:
+    - Explicitly state standard-model case-study positioning, not new method novelty.
+    - Align algorithm prose with current QR/restart and L1 LP-polishing implementation.
+    - Separate numerical optimality from physical accuracy.
+    - Clarify internal split, validation-only threshold choice and boundary grid optimum.
+    - State timing scope and distinguish full-light ADMM from few-light LP polishing.
+    - Avoid false universal convergence-rate, leaderboard or significance claims.

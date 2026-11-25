@@ -1,0 +1,70 @@
+5.4 Fewer illuminations
+For seeds 0–4, we permute the 96 lighting indices and use
+nested prefixes of length 12, 24 and 48. Indices are shared
+across methods and objects, and all selected lighting matri-
+ces have rank three. Scales are recomputed using only the
+available observations, while 𝜂 remains fixed. For each seed
+we first compute an eight-object macro MAE, then report its
+mean and sample standard deviation across the five seeds.
+These deviations describe subset sensitivity on this test set,
+not population confidence intervals. The 96-light result is
+deterministic and has no seed error bar.
+Figure 2a shows that at 12 lights, macro MAE is 18.301 ±
+0.306◦ for L2, 16.830 ± 0.414◦ for L1, and 16.795 ± 0.406◦
+for Huber. At 24 lights the respective means are 18.037◦,
+16.108◦ and 16.088◦; at 48 lights they are 17.740◦, 15.445◦
+and 15.439◦. Huber’s 48-light mean is only 0.262◦ above
+its 96-light reference. Both robust methods outperform L2
+in 119 of 120 object–seed–count comparisons, but neither
+dominates on every instance. The largest subset variability
+occurs at 12 lights. LP polishing was required for 80,884
+pixel-solve instances in the L1 few-light experiments; this
+count includes repeated pixels across subsets.
+6 Discussion and Conclusion
+The experiments support a bounded practical conclusion:
+under this calibrated model and preprocessing, robust con-
+vex regression improves average normal accuracy over least
+squares, and the implemented Huber solver offers a use-
+ful accuracy–time compromise relative to ADMM-based L1.
+Reduced illumination degrades accuracy and increases sensi-
+tivity to the selected lights. These effects are measured with
+matched observations and a frozen validation threshold.
+Several limits remain. T wo validation objects provide lim-
+ited evidence for threshold transfer; the selected boundary
+value warrants a broader validation study before deployment.
+The study uses one dataset, a scalar residual model and no
+spatial or reflectance-specific constraints. It does not estab-
+lish superiority over Bayesian, learned or physically richer
+photometric stereo methods. The floating-point gaps support
+numerical optimality of the specified objectives, not rigorous
+machine bounds or recovery guarantees. A focused next step
+is to investigate threshold stability and solver-independent
+timing while retaining the separation between optimization
+error and model error.
+References
+[1] R. J. Woodham, “Photometric method for determining
+surface orientation from multiple images,” Optical En-
+gineering, vol. 19, no. 1, pp. 139–144, 1980.
+[2] P . J. Huber, “Robust estimation of a location parameter,”
+The Annals of Mathematical Statistics, vol. 35, no. 1, pp.
+73–101, 1964.
+[3] S. Ikehata, D. Wipf, Y . Matsushita, and K. Aizawa, “Ro-
+bust photometric stereo using sparse regression,” in Pro-
+ceedings of the IEEE Conference on Computer Vision
+and Pattern Recognition, 2012, pp. 318–325.
+[4] B. Shi, Z. Mo, Z. Wu, D. Duan, S.-K. Y eung, and
+P . Tan, “A benchmark dataset and evaluation for non-
+Lambertian and uncalibrated photometric stereo,” IEEE
+Transactions on Pattern Analysis and Machine Intelli-
+gence, vol. 41, no. 2, pp. 271–284, 2019.
+[5] S. Boyd and L. Vandenberghe, Convex Optimization .
+Cambridge University Press, 2004.
+[6] S. Boyd, N. Parikh, E. Chu, B. Peleato, and J. Eckstein,
+“Distributed optimization and statistical learning via the
+alternating direction method of multipliers,” Founda-
+tions and Trends in Machine Learning , vol. 3, no. 1, pp.
+1–122, 2011.
+[7] B. O’Donoghue and E. Candès, “Adaptive restart for ac-
+celerated gradient schemes,” Foundations of Computa-
+tional Mathematics, vol. 15, no. 3, pp. 715–732, 2015.
+5

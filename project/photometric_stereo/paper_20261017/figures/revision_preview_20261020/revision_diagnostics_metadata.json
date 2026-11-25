@@ -1,0 +1,158 @@
+{
+  "caption": "Sensitivity and numerical diagnostics. (a) Original fixed-threshold illumination study: means and sample standard deviations of five seed-level eight-object macro MAEs; the 96-light reference is deterministic. (b) Equal-object validation MAE on ball and pot1 over the expanded threshold grid under matched-scale stopping. (c) Median (line) and full range (shading) across eight objects of the maximum per-pixel gap on 1,024 uniformly sampled foreground pixels per object, selected with seed 9602 before inspecting errors. Each run's measured final gap is held constant after stopping; no subsequent progress is implied. Dotted line: 10^-4. (d) Each dot is an object's median of three full-object solve times; black marks and labels are means of those eight medians. Panels (c,d) fix eta=0.01 and compare L1 with Huber/eta using matched-scale gaps; timing includes preparation, transfers and certificates, excludes data loading/evaluation, and uses no LP polishing. Iteration counts in (c) do not measure runtime. Panel (a) retains the original stopping and few-light hybrid protocol.",
+  "figsize_inches": [
+    7,
+    3.7
+  ],
+  "selected_eta": 0.001,
+  "validation": [
+    [
+      0.001,
+      5.228406017802406
+    ],
+    [
+      0.003,
+      5.228422808295049
+    ],
+    [
+      0.01,
+      5.235844857817845
+    ],
+    [
+      0.03,
+      5.281050430787811
+    ],
+    [
+      0.1,
+      5.453094301768096
+    ],
+    [
+      0.3,
+      5.9131086763925405
+    ],
+    [
+      1.0,
+      6.430731195037174
+    ]
+  ],
+  "objects": [
+    "bearPNG",
+    "buddhaPNG",
+    "catPNG",
+    "cowPNG",
+    "gobletPNG",
+    "harvestPNG",
+    "pot2PNG",
+    "readingPNG"
+  ],
+  "convergence": {
+    "l1": {
+      "object_terminal_iterations": [
+        2175,
+        3275,
+        3950,
+        4175,
+        2750,
+        3800,
+        2225,
+        3400
+      ],
+      "terminal_gaps": [
+        8.429681823307776e-05,
+        9.265980897112175e-05,
+        8.357598941649489e-05,
+        8.885773342692223e-05,
+        9.260954464046026e-05,
+        9.407861250340696e-05,
+        9.158093937105811e-05,
+        9.9229183907458e-05
+      ]
+    },
+    "huber": {
+      "object_terminal_iterations": [
+        450,
+        375,
+        500,
+        450,
+        450,
+        1100,
+        500,
+        550
+      ],
+      "terminal_gaps": [
+        8.558101198080133e-05,
+        2.435853398732756e-05,
+        3.021223626228061e-05,
+        6.072969254729513e-05,
+        4.9161961896677536e-05,
+        3.721375385951788e-05,
+        2.9720086499791057e-05,
+        4.873335746255185e-05
+      ]
+    }
+  },
+  "timing": {
+    "l2": {
+      "object_medians": [
+        0.012547289952635765,
+        0.012925497023388743,
+        0.013111259089782834,
+        0.00819766498170793,
+        0.008104321779683232,
+        0.01602365099824965,
+        0.010425818152725697,
+        0.00837020599283278
+      ],
+      "mean_object_median": 0.011213213496375829
+    },
+    "l1": {
+      "object_medians": [
+        6.590864599915221,
+        9.675417934078723,
+        9.90137932705693,
+        6.930718716001138,
+        7.956426758086309,
+        19.40086804400198,
+        6.195091884816065,
+        6.082421617116779
+      ],
+      "mean_object_median": 9.091648610134143
+    },
+    "huber": {
+      "object_medians": [
+        0.5325697378721088,
+        1.5952875099610537,
+        1.4290008409880102,
+        0.5516927279531956,
+        0.9759038100019097,
+        2.5596019569784403,
+        0.7642963121179491,
+        0.8269602588843554
+      ],
+      "mean_object_median": 1.1544141443446279
+    }
+  },
+  "source_sha256": {
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/COMPLETE.json": "8519d311b6e7d9f7b0f7feb17b9797c52929cdeef09f998f3ecf4eddbe37924f",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/frozen_protocol.json": "981fcbd2601c3817c9ac611575ea735897e62147ecff61259634aa4b40acdcd7",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/frozen_eta.json": "55aab9b2569932ec0b443354803e335c87fa70febda21e4e4e76dc29d11394c6",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/extension_final_v4/analysis/summary.json": "d9021feea3634329d941eeff560b2f1dedd4aa5d1a062777f81d40e071c7f2ac",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/timing/metrics.csv": "48b004a6c7f0471a43eba0023a29de08711bbb86241d9242c5c457c71a42289d",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/bearPNG_tol0.0001_l1_certificate.json": "397235b98ff8e0a9ffdcbe572500a5c48d46c0f375eb7b22d213f6e987722143",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/buddhaPNG_tol0.0001_l1_certificate.json": "35f4b207384d299e937e64dfae6397425844f27db6dcc6958282baf12f61e238",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/catPNG_tol0.0001_l1_certificate.json": "068095e25367d17179c1bfc2b969d44c7986626b5df81f854806f52dbdf1ab30",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/cowPNG_tol0.0001_l1_certificate.json": "20672ab4a99fc9c7028d501163fe1d482eb81cd4d0a97e045b033f4186d966cf",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/gobletPNG_tol0.0001_l1_certificate.json": "d95374de4ebaac3a043a374cdb200a3de5d5b53113f43e825618fdaa4c576bd4",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/harvestPNG_tol0.0001_l1_certificate.json": "f1aa084ee3db0f4876b46fe6d6f0b6ee466471eaacba7c3293b6b2094dda55c5",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/pot2PNG_tol0.0001_l1_certificate.json": "f6628c0dd27ca9294abbeada0952a460ce1428c53cc59742e61d40d589f8968d",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/readingPNG_tol0.0001_l1_certificate.json": "652ae9f8bb48a379c917346d60fb627f29d5438405d0a12794fd1904caac1614",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/bearPNG_tol0.0001_huber_certificate.json": "6ed747331c3e3ac85010dd50fcdc1ef150e793d41e079127d2e4dd634c113390",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/buddhaPNG_tol0.0001_huber_certificate.json": "329187d0e96402b4edfc2f6e4e7dcf891ae9067ce8471c5a97cc1d6433611caf",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/catPNG_tol0.0001_huber_certificate.json": "8167f2e60d335c6d0279acbca1bc97a910e09fc3234d1520c300f9322a68ba47",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/cowPNG_tol0.0001_huber_certificate.json": "83a83740b7af966adfe437ee817834d26e0bdeb92587e5c85119b332a44cc548",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/gobletPNG_tol0.0001_huber_certificate.json": "d634ff86e3fa548b0459b5bbdd3188deade680e1adcd5fc0ac93c5f9ab826e88",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/harvestPNG_tol0.0001_huber_certificate.json": "97b90d86649756e5c9206e00a9ae5079f84acaf8d201bdbb89ecee3e7e2ae2cd",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/pot2PNG_tol0.0001_huber_certificate.json": "321bf18333d001412911251b465e47b9c776b70c43a5fc0271f0e4a2149c66bd",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/diagnostics/readingPNG_tol0.0001_huber_certificate.json": "9d394f5dc0051afafa4f692edd9be659c73677854e5de6273a749221f4d4995b"
+  }
+}

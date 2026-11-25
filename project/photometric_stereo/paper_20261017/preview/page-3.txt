@@ -1,0 +1,109 @@
+(𝑡𝑘 − 1)/𝑡𝑘+1 [7]. Decisions are per pixel; recover 𝑔 by a
+triangular solve. QR changes coordinates, not the loss. We
+claim neither monotonicity nor an unconditional accelerated
+rate for the restarted implementation.
+4.2 Stopping and independent checks
+For L1 take 𝑣 = −𝑤; for Huber take 𝑣 = clip(𝑟, −𝜂, 𝜂). With
+𝑎 = 1 or 𝜂, respectively, construct
+𝑣0 = (𝐼 − 𝐿 𝐿†)𝑣, 𝑢 = 𝑣0
+max{ 1, ∥𝑣0∥∞/𝑎} . (11)
+In exact arithmetic this is dual feasible. Weak duality then
+gives 0 ≤ 𝑃(𝑔) − 𝑃★ ≤ 𝑃(𝑔) − 𝐷 (𝑢). Every 25 iterations
+and at the cap, we check the per-pixel quantity
+𝛾 = 𝑃(𝑔) − 𝐷 (𝑢)
+1 + | 𝑃(𝑔)| + | 𝐷 (𝑢)| ≤ 10−4. (12)
+Every pixel in a chunk must pass, and every chunk must pass
+for an iterative run to be accepted. For L1, the primal is
+∥𝑦− 𝐿𝑔 ∥1, not the norm of a possibly infeasible split variable.
+Values below−10−8 trigger an error; smaller-magnitude neg-
+ative values are tolerated as roundoff.
+Float64 projection satisfies dual equalities only approx-
+imately, so these are numerical diagnostics rather than
+interval-arithmetic bounds. The denominator in Eq. ( 12) is
+not 𝑃★, and the tolerance does not directly bound angular er-
+ror. L2 is a direct solve with recorded stationarity residuals,
+not a gap-gated iterative method.
+Independent least-squares, LP, and BFGS checks over 12
+small groups of five pixels gave a maximum normalized ob-
+jective discrepancy of 1.58 × 10−8. All 178 pixels that failed
+an earlier Huber solver were also checked at a tighter 10−8
+gap tolerance against BFGS. These tests validate objective
+accuracy; they do not establish uniqueness of normals or
+physical model correctness.
+5 Experiments
+5.1 Data, validation, and evaluation
+We use the ten-object DiLiGenT dataset [ 4], with 96 illumi-
+nations and 512 × 612 images. Ball and pot1 are reserved
+for threshold validation; the other eight objects form the test
+set. This is a project-specific split, not the dataset’s official
+train/test partition. The supplied images are processed as
+uint16 values divided by 65,535, corrected by each light’s
+channelwise intensity, and averaged over RGB before Eq. (2).
+No per-image contrast adjustment, test-normal-driven rota-
+tion, or spatial regularization is applied.
+The Huber candidate grid is { 0.01, 0.03, 0.1, 0.3, 1} .
+Equal-object validation MAE selects 𝜂 = 0.01, which is
+frozen for all test objects and light counts. Validation MAE
+is 5.236◦ at 0.01 and 5.281◦ at 0.03, rising to 6.431◦ at 1.
+Since the selected value lies at the grid boundary and only
+two objects are used, it is a best-on-grid choice, not a glob-
+ally optimal or broadly validated threshold.
+For valid ground-truth normals, angular error is
+arccos(clip( ˆ𝑛⊤𝑛gt, −1, 1)) in degrees. We average over
+pixels within each object and then equally across objects.
+Table 1: Mean angular error in degrees with 96 lights. The macro
+average weights the eight test objects equally. Rounded L1/Huber
+ties are not broken. Time is the mean of per-object medians over
+three repetitions.
+Object L2 L1 Huber
+Bear 8.94 7.22 7.22
+Buddha 15.13 12.42 12.42
+Cat 8.45 7.16 7.16
+Cow 25.61 23.79 23.78
+Goblet 18.66 16.15 16.15
+Harvest 30.55 28.25 28.25
+Pot2 14.79 13.26 13.25
+Reading 19.12 13.17 13.17
+Macro MAE ( ◦) 17.65 15.18 15.18
+Solve time (s) 0.011 9.074 1.045
+Ground truth must be finite with norm above 10−8; 73
+invalid pot2 pixels are excluded identically for all methods,
+leaving 304,391 evaluated test pixels. Solving still uses the
+full foreground masks. Nonfinite or near-zero predictions
+(norm at most 10−12) incur 180◦; none occurred. All 96
+bear images are retained, and this split and preprocessing
+differ from some published protocols, so we do not compare
+the table directly with leaderboard numbers.
+5.2 Execution and timing protocol
+All main solves use float64 PyTorch 2.4.0 with CUDA 12.1
+on one Huawei Cloud Tesla V100S 32 GB GPU, batching
+8,192 pixels. Across validation, main testing, repeated tim-
+ing and few-light tests, there are 470 recorded solves: 154
+L2, 154 L1 and 162 Huber. The 316 robust solves pass the
+recorded gap criterion; L2’s largest recorded absolute station-
+arity residual is 1.86 × 10−12.
+For each test object, every method is warmed up and timed
+three times with cyclically rotated order and synchronized
+GPU boundaries. Timing includes the entire solve call: light-
+ing preparation, transfers, iterations and certificates. It ex-
+cludes image loading, scale computation, evaluation and sav-
+ing. We report the mean across objects of each object’s me-
+dian time. Few-light LP polishing is excluded from this 96-
+light timing comparison. The accompanying project materi-
+als preserve source versions, configurations, subset indices,
+metrics and figure-generation code.
+5.3 Accuracy and computational cost
+Table 1 shows that both robust estimators improve over L2 on
+all eight test objects. Macro MAE decreases from 17.654◦
+to 15.176◦ for L1 and 15.177◦ for Huber, about a 14.0% re-
+duction. The L1–Huber difference is only 0.0011◦ in this
+aggregate and is not a meaningful accuracy ranking. This
+near-tie is consistent with the selected small Huber thresh-
+old: most residuals beyond the threshold lie in its linear re-
+gion, although the two objectives are not identical.
+The corresponding times are 0.0108 s for L2, 9.0745 s for
+L1, and 1.0454 s for Huber (Fig. 1b). Thus Huber is approxi-
+mately 8.68× faster than the current ADMM implementation
+at almost equal aggregate error. L2 remains much cheaper.
+This is not an intrinsic speed ordering of losses: an alterna-
+3

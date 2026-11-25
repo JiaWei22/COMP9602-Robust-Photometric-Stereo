@@ -1,0 +1,15 @@
+{
+  "results/extension_final_v4/main/metrics.csv": "25e15a10349ee3c9e12e7f912bcc508ceb182a001f6c07be6fe1ef1dc0324073",
+  "paper_20261017/figures/figdata/bearPNG_geometry.npz": "51301244cd93ad3dd16ccfa5219474471bb81964b4bd0b257063654616bfb1e2",
+  "paper_20261017/figures/figdata/bearPNG_l2.npz": "b830ebe28332f0294770a6ebf2b0d9623bb72054fcab40cd5a49195e3dab94ae",
+  "paper_20261017/figures/figdata/bearPNG_l1.npz": "e6292791cb82af3f9acb663d4909c226ecd362fa97f561b1a546240b07da4a73",
+  "paper_20261017/figures/figdata/bearPNG_huber.npz": "aafd1af0f3a1b70a02e43a955f5d38190ea1106db5d157d8534d2f8383f73e1b",
+  "paper_20261017/figures/figdata/cowPNG_geometry.npz": "675d994f04d6bf99fc7ce194ea55511feea5cec70fc500a97ebe1114d1df7f5d",
+  "paper_20261017/figures/figdata/cowPNG_l2.npz": "6f3afe46982d402be712a28b9686acda938a0cec75b4ecce48c2d3e15a9380e3",
+  "paper_20261017/figures/figdata/cowPNG_l1.npz": "2356e71c6376a6ae2381e868519aedb60e5f85576eeb74ff3fb70f8b774546b4",
+  "paper_20261017/figures/figdata/cowPNG_huber.npz": "683111797739e0cde3152fa30cfab9d8fd2f1a15a7503ee1fa0870b1cea07447",
+  "paper_20261017/figures/figdata/harvestPNG_geometry.npz": "59f113182397ebb59ced8b4f2cf2a1a42f8168a87dd23e5d3e6ced2bf8e5183a",
+  "paper_20261017/figures/figdata/harvestPNG_l2.npz": "e3e939608cfb94f901dd8843818592cf63c14623a9614bae23632af83c4f7d40",
+  "paper_20261017/figures/figdata/harvestPNG_l1.npz": "7586800a44bfd81783f69a19fb77da68ac3bec4ac8a1a1c8429996a57bc72af9",
+  "paper_20261017/figures/figdata/harvestPNG_huber.npz": "ac0a56fde359e1f8151872f1f7f4824e52856f716b4f05d9becea32772b25a7d"
+}

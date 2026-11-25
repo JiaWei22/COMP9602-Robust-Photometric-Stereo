@@ -1,0 +1,14 @@
+{
+  "pages": 5,
+  "format": "A4 two columns, 10 pt",
+  "references_in_page_limit": true,
+  "bibliography_entries": 7,
+  "figures": 2,
+  "tables": 1,
+  "compiler": "Tectonic 0.17.0",
+  "overfull_hboxes": false,
+  "layout_warning": "Final-page balance emits a 1.15752 pt overfull vbox; rendered page manually checked, no clipping/overlap; all content well within margins.",
+  "undefined_references_or_citations": false,
+  "review_round": 1,
+  "pdf_sha256": "f9d95bcc020b9a253eef04102b1721e5ea4243a9d8435b7445d6eb6e05322039"
+}

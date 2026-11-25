@@ -1,0 +1,72 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyperFirstAtBeginDocument{\AtBeginDocument}
+\HyperFirstAtBeginDocument{\ifx\hyper@anchor\@undefined
+\global\let\oldcontentsline\contentsline
+\gdef\contentsline#1#2#3#4{\oldcontentsline{#1}{#2}{#3}}
+\global\let\oldnewlabel\newlabel
+\gdef\newlabel#1#2{\newlabelxx{#1}#2}
+\gdef\newlabelxx#1#2#3#4#5#6{\oldnewlabel{#1}{{#2}{#3}}}
+\AtEndDocument{\ifx\hyper@anchor\@undefined
+\let\contentsline\oldcontentsline
+\let\newlabel\oldnewlabel
+\fi}
+\fi}
+\global\let\hyper@last\relax 
+\gdef\HyperFirstAtBeginDocument#1{#1}
+\providecommand*\HyPL@Entry[1]{}
+\citation{woodham1980}
+\citation{huber1964}
+\citation{ikehata2012}
+\citation{shi2019}
+\citation{boyd2004}
+\citation{boyd2011}
+\citation{restart2015}
+\HyPL@Entry{0<</S/D>>}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Convex Regression Formulation}{1}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Observation model and normalization}{1}{subsection.2.1}\protected@file@percent }
+\newlabel{eq:scale}{{2}{1}{Observation model and normalization}{equation.2.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Objectives, convexity, and existence}{1}{subsection.2.2}\protected@file@percent }
+\newlabel{eq:objectives}{{3}{1}{Objectives, convexity, and existence}{equation.2.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Proposition 1.}{1}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Proof.}{1}{section*.3}\protected@file@percent }
+\citation{ikehata2012}
+\citation{boyd2004}
+\citation{boyd2011}
+\citation{restart2015}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Sparse errors and optimality conditions}{2}{subsection.2.3}\protected@file@percent }
+\newlabel{eq:sparse}{{5}{2}{Sparse errors and optimality conditions}{equation.2.5}{}}
+\newlabel{eq:duals}{{7}{2}{Sparse errors and optimality conditions}{equation.2.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Numerical Methods}{2}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Solvers}{2}{subsection.3.1}\protected@file@percent }
+\newlabel{eq:admm}{{8}{2}{Solvers}{equation.3.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Stopping and independent checks}{2}{subsection.3.2}\protected@file@percent }
+\newlabel{eq:gap}{{12}{2}{Stopping and independent checks}{equation.3.12}{}}
+\citation{shi2019}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Qualitative comparison at 96 lights: bear illustrates improvement over L2, while cow and harvest illustrate persistent difficulty. These contrasting cases are deliberately selected. Normal colors encode $(n+1)/2$; error maps share a $0$--$60^\circ $ display scale. Labels give unclipped mean angular error (MAE). White regions are outside the object or have invalid ground truth.\relax }}{3}{figure.caption.4}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:qual}{{1}{3}{Qualitative comparison at 96 lights: bear illustrates improvement over L2, while cow and harvest illustrate persistent difficulty. These contrasting cases are deliberately selected. Normal colors encode $(n+1)/2$; error maps share a $0$--$60^\circ $ display scale. Labels give unclipped mean angular error (MAE). White regions are outside the object or have invalid ground truth.\relax }{figure.caption.4}{}}
+\newlabel{eq:matched-gap}{{13}{3}{Stopping and independent checks}{equation.3.13}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experiments}{3}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Data, validation, and evaluation}{3}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Execution and timing protocol}{3}{subsection.4.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Sensitivity and numerical diagnostics. (a) Original few-light protocol: five-seed means and sample deviations. (b) Expanded two-object validation under rescaled stopping. (c) Across-object median and full range of maximum pixel gaps on shared seeded 1,024-pixel subsets; measured terminal values are held after stopping. The dotted line is $10^{-4}$; iterations are not runtime. (d) Per-object median full-image solve times from three repeats, with across-object means marked in black. Panels (c,d) fix $\eta =0.01$, use rescaled Huber gaps and ADMM-only L1.\relax }}{4}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:comparison}{{2}{4}{Sensitivity and numerical diagnostics. (a) Original few-light protocol: five-seed means and sample deviations. (b) Expanded two-object validation under rescaled stopping. (c) Across-object median and full range of maximum pixel gaps on shared seeded 1,024-pixel subsets; measured terminal values are held after stopping. The dotted line is $10^{-4}$; iterations are not runtime. (d) Per-object median full-image solve times from three repeats, with across-object means marked in black. Panels (c,d) fix $\eta =0.01$, use rescaled Huber gaps and ADMM-only L1.\relax }{figure.caption.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Original-protocol accuracy (mean angular error in degrees) and solve time with 96 lights. The macro average weights the eight test objects equally. Rounded L1/Huber ties are not broken. Time is the mean of per-object medians over three repetitions.\relax }}{4}{table.caption.6}\protected@file@percent }
+\newlabel{tab:main}{{1}{4}{Original-protocol accuracy (mean angular error in degrees) and solve time with 96 lights. The macro average weights the eight test objects equally. Rounded L1/Huber ties are not broken. Time is the mean of per-object medians over three repetitions.\relax }{table.caption.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Accuracy and computational cost}{4}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Stopping-scale and threshold sensitivity}{4}{subsection.4.4}\protected@file@percent }
+\bibstyle{IEEEtran}
+\bibdata{references}
+\bibcite{woodham1980}{{1}{}{{}}{{}}}
+\bibcite{huber1964}{{2}{}{{}}{{}}}
+\bibcite{ikehata2012}{{3}{}{{}}{{}}}
+\bibcite{shi2019}{{4}{}{{}}{{}}}
+\bibcite{boyd2004}{{5}{}{{}}{{}}}
+\bibcite{boyd2011}{{6}{}{{}}{{}}}
+\bibcite{restart2015}{{7}{}{{}}{{}}}
+\providecommand\NAT@force@numbers{}\NAT@force@numbers
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Fewer illuminations}{5}{subsection.4.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}Discussion}{5}{subsection.4.6}\protected@file@percent }
+\gdef \@abspage@last{5}

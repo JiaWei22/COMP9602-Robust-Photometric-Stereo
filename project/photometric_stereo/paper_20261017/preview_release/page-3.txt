@@ -1,0 +1,57 @@
+Figure 1: Qualitative comparison at 96 lights: bear illustrates a clear improvement over L2, while harvest illustrates persistent difficulty.
+These are deliberately selected contrasting cases, not a random sample. Normal colors encode (𝑛 + 1)/2; error maps use a common 0–60◦
+display scale, with larger errors clipped only for visualization. Labels give unclipped MAE. White regions are outside the object or have
+invalid ground truth. Robust fitting reduces some errors but leaves substantial model mismatch on harvest.
+If ⟨𝑧𝑘 − 𝑥 𝑘+1, 𝑥𝑘+1 − 𝑥 𝑘⟩ > 0, set 𝑧𝑘+1 = 𝑥 𝑘+1 and 𝑡𝑘+1 =
+1; otherwise use 𝑡𝑘+1 = ¯𝑡𝑘+1 and set 𝑧𝑘+1 = 𝑥 𝑘+1 + [( 𝑡𝑘 −
+1)/𝑡𝑘+1] (𝑥 𝑘+1 −𝑥 𝑘) [7]. Decisions are per pixel; recover 𝑔 by
+a triangular solve. QR changes coordinates, not the loss. We
+claim neither monotonicity nor an unconditional accelerated
+rate for the restarted implementation.
+4.2 Stopping and independent checks
+A feasible dual value is a lower bound on the minimum objec-
+tive. Its difference from the current objective measures how
+much optimization error may remain. For L1 take 𝑣 = −𝑤;
+for Huber take 𝑣 = clip(𝑟, −𝜂, 𝜂). With 𝑎 = 1 or 𝜂, respec-
+tively, construct
+𝑣0 = (𝐼 − 𝐿 𝐿†)𝑣, 𝑢 = 𝑣0
+max{ 1, ∥𝑣0∥∞/𝑎} . (11)
+In exact arithmetic this is dual feasible. Weak duality then
+gives 0 ≤ 𝑃(𝑔) − 𝑃★ ≤ 𝑃(𝑔) − 𝐷 (𝑢). Every 25 iterations
+and at the cap, we check the per-pixel quantity
+𝛾 = 𝑃(𝑔) − 𝐷 (𝑢)
+1 + | 𝑃(𝑔)| + | 𝐷 (𝑢)| ≤ 10−4. (12)
+Every pixel in a chunk must pass, and every chunk must pass
+for an iterative run to be accepted. For L1, the primal is
+∥𝑦− 𝐿𝑔 ∥1, not the norm of a possibly infeasible split variable.
+Values below−10−8 trigger an error; smaller-magnitude neg-
+ative values are tolerated as roundoff.
+Float64 projection satisfies dual equalities only approx-
+imately, so these are numerical diagnostics rather than
+interval-arithmetic bounds. The denominator in Eq. ( 12) is
+not 𝑃★, and the tolerance does not directly bound angular er-
+ror. L2 is a direct solve with recorded stationarity residuals,
+not a gap-gated iterative method.
+Independent least-squares, linear-program (LP), and
+Broyden–Fletcher–Goldfarb–Shanno (BFGS) checks used
+four synthetic five-pixel problems across the two solver re-
+leases. Testing all three methods gives 12 method–problem
+combinations, with maximum normalized objective discrep-
+ancy 1.58 × 10−8 at a 10−8 checking tolerance. A sepa-
+rate set of 178 numerically difficult real-data pixels was also
+solved at this tighter gap tolerance and compared against
+BFGS. These tests assess objective accuracy rather than nor-
+mal uniqueness.
+5 Experiments
+5.1 Data, validation, and evaluation
+We use the ten-object DiLiGenT dataset [ 4], with 96 illumi-
+nations and 512 × 612 images. Ball and pot1 are reserved
+for threshold validation; the other eight objects form the test
+set. This is a project-specific split, not the dataset’s official
+train/test partition. The supplied images are processed as
+uint16 values divided by 65,535, corrected by each light’s
+channelwise intensity, and averaged over RGB before Eq. (2).
+No per-image contrast adjustment, test-normal-driven rota-
+tion, or spatial regularization is applied.
+The Huber candidate grid is { 0.01, 0.03, 0.1, 0.3, 1} .
+3

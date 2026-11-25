@@ -1,0 +1,18 @@
+{
+  "controlled_sigma": 0.03,
+  "seeds": 5,
+  "fixed_huber_thresholds": [
+    0.01,
+    0.1
+  ],
+  "primary_threshold": 0.01,
+  "source_sha256": {
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/COMPLETE.json": "8519d311b6e7d9f7b0f7feb17b9797c52929cdeef09f998f3ecf4eddbe37924f",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/frozen_protocol.json": "981fcbd2601c3817c9ac611575ea735897e62147ecff61259634aa4b40acdcd7",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/frozen_eta.json": "55aab9b2569932ec0b443354803e335c87fa70febda21e4e4e76dc29d11394c6",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/extension_final_v4/analysis/summary.json": "d9021feea3634329d941eeff560b2f1dedd4aa5d1a062777f81d40e071c7f2ac",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v5_20261020/timing/metrics.csv": "48b004a6c7f0471a43eba0023a29de08711bbb86241d9242c5c457c71a42289d",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v6_bundle_20261020/revision_v6_controlled_lp_20261020/summary.json": "7a070b7ce199b48c3ddc4875dcb31a48a6744d24bdaeeae81ef86116b548a133",
+    "/Users/jiaweiwang/Documents/ChatGPT/New project/comp9602_project/photometric_stereo/results/revision_v6_bundle_20261020/revision_v6_controlled_lp_20261020/COMPLETE.json": "de0efcb4b39650122d4de8186f05c27f739aac9dcc7033f734b9970339bf8d49"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "pages": 5,
+  "title": "bold single line",
+  "author_block_removed": true,
+  "figure1_objects": [
+    "bear",
+    "cow",
+    "harvest"
+  ],
+  "figure1_image_panels": 21,
+  "figure1_size_inches": [
+    7,
+    7.05
+  ],
+  "mae_and_pixel_angles_checked_against_saved_outputs": true,
+  "data_mutation": "none; read-only copy of four frozen Cow files",
+  "body_font_pt": 10,
+  "overfull_boxes": false,
+  "undefined_references": false,
+  "source_archive_hashes_verified": true,
+  "pdf_sha256": "7ca96ee31ae130bb094440a89bf520fb04965dde211b1696aa3acf9ef8ce681e"
+}
