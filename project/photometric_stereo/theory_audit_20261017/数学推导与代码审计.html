@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>COMP9602 数学推导与代码审计</title><style>body{max-width:1100px;margin:45px auto;padding:0 28px;font:17px/1.8 system-ui;color:#203045;background:#fbfcfe}h1,h2,h3{line-height:1.35}h2{margin-top:38px;border-bottom:1px solid #ccd7e4;padding-bottom:10px}table{border-collapse:collapse;width:100%;font-size:15px}td,th{border:1px solid #ccd7e4;padding:10px;text-align:left;vertical-align:top}th{background:#edf3f9}pre{white-space:pre-wrap;background:#edf2f7;padding:18px;font:15px/1.7 monospace}a{color:#146aa6}.note{border-left:5px solid #c38a24;padding:15px;background:#fff8e9}.ok{border-left:5px solid #2a8867;padding:15px;background:#edf8f2}</style>
+<h1>数学推导底稿与代码逐项审计</h1><p>COMP9602 · Robust Calibrated Photometric Stereo via Convex Regression<br>2026-10-17 · 范围：正式实验 release_v3 / release_v4，非根目录历史求解器。</p>
+<p class="ok">核心模型、对偶符号、KKT、ADMM 更新、Huber 梯度和重启判据对应正确。本次未修改历史求解器和实验结果。已完成独立 CPU 数值核验及 470 份历史运行证书字段审计。下面严格区分数学证明、浮点数值证据和不应提出的结论。</p>
+<p><a href="theory_sections.tex">英文 LaTeX 理论章节</a> · <a href="numerical_audit.json">独立数值审计结果</a> · <a href="check_math.py">核验脚本</a> · <a href="source_manifest.json">代码 SHA256 清单</a></p>
+<h2>1. 符号与归一化：先明确代码实际求什么</h2>
+<p>单像素原始校正观测为 ȳ∈ℝᵐ，光照 L∈ℝᵐˣ³ 已知且满列秩。三维变量 ḡ=ρn；观测模型 ȳ≈Lḡ。不把光照、相机或非 Lambertian 反射参数作为待优化变量。</p>
+<pre>s = max(medianᵢ |ȳᵢ|, 10⁻⁶) &gt; 0
+ y = ȳ/s,   g = ḡ/s,   r = y − Lg
+ n̂ = ĝ / ‖ĝ‖₂     （仅当 ĝ 有限且非零）</pre>
+<p>RGB 预处理：uint16 / 65535，逐光照逐通道除以已知光强，再等权平均 RGB。所有方法共用观测和尺度。s 在求解前固定，不是优化变量；少光照实验只用选中的观测重新计算 s。</p>
+<p>保存的 g 是归一化坐标变量，恢复原尺度需乘 s。法线方向不变，但其范数不能直接报告为原尺度反照率。Huber 原尺度阈值为 λ=ηs，因为 hη(r̄/s)=hηs(r̄)/s²。逐像素独立优化时正权重不改变对应的最优解；这不意味着跨像素引入正则后仍可忽略这些权重。</p>
+<h2>2. 凸性、存在性及唯一性边界</h2>
+<pre>L2:     min_g  ½‖y−Lg‖₂²
+L1:     min_g  Σᵢ|yᵢ−lᵢᵀg|
+Huber:  min_g  Σᵢ hη(yᵢ−lᵢᵀg),  η&gt;0
+hη(r)=½r²                    |r|≤η
+      η|r|−½η²              |r|&gt;η</pre>
+<p>残差是仿射函数，三种损失均为凸函数，故三个问题均凸。Huber 导数 clip(r,−η,η) 单调非减，且在两个连接点连续，也可直接据此证明其凸性。</p>
+<p>满列秩保证 ‖Lg‖₂≥σmin(L)‖g‖₂，故 ‖y−Lg‖₂ 随 ‖g‖₂→∞ 趋于无穷。L1、L2 均具有强制性；Huber 满足 hη(r)≥η|r|−η²/2，因此也具有强制性。连续目标在有限维空间中取得最小值。L2 Hessian 为 LᵀL≻0，故解唯一。L1 和 Huber 一般不严格凸，不能从 rank(L)=3 推出它们的解唯一或法线可辨识。</p>
+<p class="note">不在优化中加入 ‖n‖₂=1 等式。我们证明的是固定光照、线性近似下的回归模型凸性，不是一般光度立体物理逆问题的全局凸性。后处理归一化也不保证物理准确性。</p>
+<h2>3. Huber 等价形式、QP 与 KKT</h2>
+<pre>min_{g,e} ½‖y−Lg−e‖₂² + η‖e‖₁
+固定 g，令 r=y−Lg：
+0 ∈ e−r + η∂‖e‖₁
+⇒ e*=soft(r,η)=sign(r) max(|r|−η,0)
+⇒ r−e*=clip(r,−η,η)
+代回目标逐元素得到 hη(r)。</pre>
+<p>这给出完全等价的稀疏误差解释，并非新损失。QP 形式引入 t：最小化 ½‖y−Lg−e‖²+η1ᵀt，约束 −t≤e≤t。L1 用 min 1ᵀt，约束 −t≤y−Lg≤t 写成 LP。</p>
+<pre>Huber KKT（q=y−Lg−e）：
+Lᵀq = 0,
+q ∈ η∂‖e‖₁,
+即 eᵢ≠0 时 qᵢ=η sign(eᵢ)，eᵢ=0 时 |qᵢ|≤η。
+等价的 g-only 条件：Lᵀ clip(y−Lg,−η,η)=0。
+L1 KKT：存在 u，Lᵀu=0，uᵢ∈∂|rᵢ|；
+rᵢ≠0 时 uᵢ=sign(rᵢ)，rᵢ=0 时 |uᵢ|≤1。
+L2 KKT：Lᵀ(y−Lg)=0。</pre>
+<p>上述条件在这些无约束凸问题中是全局最优的充要条件。对近似解不能机械要求非零微小残差处精确满足符号关系；使用目标间隙和适当的数值残差判断。</p>
+<h2>4. 对偶推导与强对偶</h2>
+<p>统一写成 min φ(r)，约束 r=y−Lg。采用拉格朗日函数 φ(r)+uᵀ(y−Lg−r)，先对 g,r 取下确界：</p>
+<pre>D(u) = yᵀu − φ*(u),    Lᵀu=0。
+L2:    φ*(u)=½‖u‖₂²。
+L1:    φ*(u)=0 if ‖u‖∞≤1, otherwise +∞。
+Huber: φ*(u)=½‖u‖₂² if ‖u‖∞≤η, otherwise +∞。</pre>
+<p>Huber 共轭可从逐元素 max_{|u|≤η}(ur−u²/2) 得到：最优 u 是 clip(r,−η,η)。φ 在整个 ℝᵐ 上有限连续，仿射约束有可行点（g=0,r=y）；满足凸对偶的相对内部资格条件，强对偶成立。最优解存在且 KKT 给出可达到的最优对偶变量。</p>
+<h2>5. 求解算法与源码对应</h2>
+<table><tr><th>项目</th><th>数学与实现</th><th>源码定位</th></tr>
+<tr><td>L2</td><td>g=L†y；用 SVD 伪逆，不显式求逆 LᵀL。</td><td><a href="../release_v3/solvers.py">v3 solvers.py</a> 22、28–31 行；v4 对应多 1 行。</td></tr>
+<tr><td>L1 ADMM</td><td>约束 Lg+e−y=0。scaled multiplier 记 w，β=1：g←L†(y−e−w)，e←soft(y−Lg−w,1)，w←w+Lg+e−y。代码 u 是这里的 w，不是上节对偶 u；因此证书候选应取 −w。</td><td>v3 47–51、62 行；v4 48–52、63 行。</td></tr>
+<tr><td>ADMM 残差</td><td>primal=L g+e−y；dual=βLᵀ(eᵏ−eᵏ⁻¹)。代码记录 chunk Frobenius 范数，只用于诊断，停止依据是逐像素目标间隙。ADMM 分裂变量尚未可行时，原目标用 ‖y−Lg‖₁，而不是 ‖e‖₁。</td><td>v3 61、74 行；v4 无 LP 补求解时记录残差。</td></tr>
+<tr><td>Huber QR</td><td>L=QR，QᵀQ=I，x=Rg，f(x)=Σhη(y−Qx)。∇f=−Qᵀclip(y−Qx)。由 clip 非扩张及 ‖Q‖₂=‖Qᵀ‖₂=1，梯度 Lipschitz 常数≤1。</td><td>v3 23–24、35、40、46 行；v4 对应多 1 行。</td></tr>
+<tr><td>Huber 加速与重启</td><td>x⁺=z−∇f(z)；t⁺=(1+√(1+4t²))/2；若 (z−x⁺)ᵀ(x⁺−x)&gt;0，则 z⁺=x⁺、t⁺=1；否则 z⁺=x⁺+(t−1)/t⁺(x⁺−x)。每个像素独立重启，已达标像素在整个 chunk 停止前仍会继续更新。</td><td>v3 35–46 行。</td></tr>
+<tr><td>L1 LP 补求解</td><td>v4 达到最多 3000 次 ADMM 后，仅对间隙未达标像素调用 HiGHS。约束矩阵 [L,−I;−L,−I]，右端 [y;−y]。SciPy marginals 是非正乘子，因此 u=marginals[:m]−marginals[m:] 的符号正确；随后再次投影和缩放。</td><td><a href="../release_v4/solvers.py">v4 solvers.py</a> 17、73–97 行。</td></tr></table>
+<p>满列秩使 QR 的 R 可逆，这只是重参数化，不改变模型。普通梯度下降步长 1 有光滑凸下降依据，但实际使用动量和自适应重启，不能据此声称目标逐轮单调或无条件具有 O(1/k²) 全局速率。引用重启文献并报告实测停止证书即可。</p>
+<p>LP 的“exact”应改写为“求解同一 LP 至数值容差”；HiGHS 并不是符号精确运算。主实验与计时采用 v3 ADMM，少光照采用 v4 补求解，论文必须区分，不能把主计时当成混合求解器统一速度。</p>
+<h2>6. 停止证书：精确定义与浮点限制</h2>
+<pre>候选 v：Huber 取 clip(r,−η,η)，L1 取 −w。
+v₀=(I−LL†)v。
+u=v₀ / max(1, ‖v₀‖∞/b)，b=η（Huber）或 1（L1）。
+P=Σhη(rᵢ) 或 Σ|rᵢ|。
+D=yᵀu−½‖u‖²（Huber），D=yᵀu（L1）。
+γ=(P−D)/(1+|P|+|D|)。</pre>
+<p>精确算术下 u 满足对偶约束，因此 0≤P−P*≤P−D。代码每 25 次迭代或最后一次检查，要求 chunk 内每个像素 γ≤10⁻⁴，且全部 chunk 通过才将运行标记为收敛。不是仅检查全图平均，也不是按 ADMM 残差停止。γ 的分母不是 P*，所以不能解释成“真实相对最优误差小于 0.01%”，更不能解释成法线误差保证。</p>
+<p class="note">浮点投影仅近似满足 Lᵀu=0；这是数值证书，不是严格区间算术证明。代码仅在 γ&lt;−10⁻⁸ 时抛错，允许很小的负值作为舍入容差。论文应报告这一容差，并避免写成所有记录都严格非负。输入有限性与所有中间状态有限性的通用防御检查并不完备；本次审计针对已使用的有限、满秩输入，不声明该函数对任意病态或无效输入都可靠。</p>
+<p>L2 分支直接设置 converged=True，只记录 max|Lᵀr|，没有 gap 门槛。因此此前“470 次运行均通过对偶间隙”应修正为：154 次 L2 使用直接最小二乘并记录驻点残差，316 次鲁棒回归通过记录的逐像素数值间隙门槛。</p>
+<h2>7. 本次核验结果</h2>
+<ul><li>远端 CPU 使用现有环境，只读加载正式源码，不启动新的大规模 GPU 实验。两个版本源码 SHA256 与本地一致。</li><li>12 组独立求解测试、每组 5 个像素：分别对照 NumPy least squares、SciPy HiGHS 和带解析梯度的 BFGS。最大归一化目标差 1.582×10⁻⁸。</li><li>核验 Huber 消元、尺度恒等式、有限差分梯度、对偶乘子符号、对偶可行残差；对偶等式残差最大 1.444×10⁻¹⁵。</li><li>两个少光照测试强制只做 1 次 ADMM，确认 LP 补求解分支可用并最终达标。还测试了秩不足拒绝和零法线无效标记。</li><li>读取全部 470 份历史证书：L2 154 份、L1 154 份、Huber 162 份。L2 最大已记录绝对驻点残差 1.858×10⁻¹²；鲁棒回归最大已记录归一化 gap 为 9.999991×10⁻⁵。</li></ul>
+<p>历史审计检查的是已保存的证书字段，不等于重新独立求解所有真实数据像素。新数值测试覆盖小规模参考问题；之前真实数据严格复核的证据与本次测试分开保留。有限测试支持实现正确性，不能代替数学证明或覆盖所有可能输入。</p>
+<h2>8. 可直接用于论文的表述与禁止扩大的结论</h2>
+<p><strong>建议正文：</strong>“We formulate calibrated photometric stereo as separable convex regression and compare squared, absolute, and Huber losses. Huber regression admits an equivalent sparse-error formulation. We solve it using QR-preconditioned accelerated gradient iterations with per-pixel adaptive restart, and assess numerical optimality using feasible-dual constructions. L1 and Huber runs are accepted when every pixel satisfies a normalized primal–dual gap tolerance; least squares is computed directly with recorded stationarity diagnostics.”</p>
+<p>这里 feasible-dual 是精确算术构造，正文或实验设置需紧接说明浮点残差及数值容差。不要声称：新发明 Huber；一般光度立体全局凸；鲁棒解必然唯一；目标间隙保证角度精度；重启保证逐步下降；所有方法同一种停止条件；LP 是符号精确解；所有实验使用同一个 L1 求解器。</p>
+<h2>独立审阅与编译</h2><p>独立技术审阅结论：本任务范围内通过，无未解决的必要修订。引用已补入英文源文件，L2措辞已修订。<a href="../.paper-review/audit/reviews/round-00-mode-c/technical-fresh-review.md">审阅报告</a> · <a href="latex/main.tex">完整 LaTeX 编译入口</a>。桌面内置编译器已成功编译；本次不宣称已完成最终5页论文排版或导出独立PDF。</p><h2>9. 理论引用</h2>
+<p>以下文献为已有理论与算法来源，本底稿的逐式推导是针对当前模型和实现的整理，不主张新定理。</p>
+<ol><li>Boyd and Vandenberghe. <a href="https://web.stanford.edu/~boyd/cvxbook/">Convex Optimization</a>, 2004. 凸性、共轭、强对偶、KKT。</li><li>Boyd et al. <a href="https://web.stanford.edu/~boyd/papers/admm_distr_stats.html">Distributed Optimization and Statistical Learning via the Alternating Direction Method of Multipliers</a>, 2011. Scaled ADMM 与残差定义。</li><li>O'Donoghue and Candès. <a href="https://arxiv.org/abs/1204.3982">Adaptive Restart for Accelerated Gradient Schemes</a>, arXiv:1204.3982, 2012. 自适应梯度重启；不能将特定分析无条件推广到本实现。</li></ol>
+<p>本文件是理论和实现审计伴随材料，篇幅不受最终 5 页限制。正式论文应提取主要命题、简短证明与算法，代码行号和审计日志保留在伴随材料中。</p></html>

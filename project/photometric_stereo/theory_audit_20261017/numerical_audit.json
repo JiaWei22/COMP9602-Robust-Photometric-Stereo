@@ -1,0 +1,161 @@
+{
+  "passed": true,
+  "device": "CPU",
+  "checks": "Huber elimination and scaling; finite difference gradient; independent LP/BFGS/least squares; dual signs and feasibility; forced LP polish; rank and zero normal checks; historical certificate field audit",
+  "results": [
+    {
+      "version": "release_v3",
+      "lights": 12,
+      "method": "l2",
+      "pixels": 5,
+      "max_objective_difference": 2.946816257395677e-16,
+      "max_dual_equality_residual": 1.2212453270876722e-15,
+      "max_box_violation": 0,
+      "max_recomputed_gap": 1.6066745593748025e-16,
+      "max_stationarity_or_reference_KKT": 8.43769498715119e-15,
+      "source_sha256": "eabce830621fe9eb57addd1ae68a5c2240dd37c5dd41f5d068482f96bff2a41c"
+    },
+    {
+      "version": "release_v3",
+      "lights": 12,
+      "method": "l1",
+      "pixels": 5,
+      "max_objective_difference": 9.863628466411812e-09,
+      "max_dual_equality_residual": 8.881784197001252e-16,
+      "max_box_violation": 0.0,
+      "max_recomputed_gap": 5.220221331694252e-09,
+      "max_stationarity_or_reference_KKT": 2.220446049250313e-15,
+      "source_sha256": "eabce830621fe9eb57addd1ae68a5c2240dd37c5dd41f5d068482f96bff2a41c"
+    },
+    {
+      "version": "release_v3",
+      "lights": 12,
+      "method": "huber",
+      "pixels": 5,
+      "max_objective_difference": 6.271360263537673e-17,
+      "max_dual_equality_residual": 8.326672684688674e-17,
+      "max_box_violation": 1.3877787807814457e-17,
+      "max_recomputed_gap": 1.241264283614772e-09,
+      "max_stationarity_or_reference_KKT": 2.332617141109772e-09,
+      "source_sha256": "eabce830621fe9eb57addd1ae68a5c2240dd37c5dd41f5d068482f96bff2a41c"
+    },
+    {
+      "version": "release_v3",
+      "lights": 24,
+      "method": "l2",
+      "pixels": 5,
+      "max_objective_difference": 1.7568828603680155e-16,
+      "max_dual_equality_residual": 1.0547118733938987e-15,
+      "max_box_violation": 0,
+      "max_recomputed_gap": 1.5657613930427505e-16,
+      "max_stationarity_or_reference_KKT": 6.494804694057166e-15,
+      "source_sha256": "eabce830621fe9eb57addd1ae68a5c2240dd37c5dd41f5d068482f96bff2a41c"
+    },
+    {
+      "version": "release_v3",
+      "lights": 24,
+      "method": "l1",
+      "pixels": 5,
+      "max_objective_difference": 1.3760884968714729e-08,
+      "max_dual_equality_residual": 1.4432899320127035e-15,
+      "max_box_violation": 0.0,
+      "max_recomputed_gap": 7.087813569915484e-09,
+      "max_stationarity_or_reference_KKT": 1.4099832412739488e-14,
+      "source_sha256": "eabce830621fe9eb57addd1ae68a5c2240dd37c5dd41f5d068482f96bff2a41c"
+    },
+    {
+      "version": "release_v3",
+      "lights": 24,
+      "method": "huber",
+      "pixels": 5,
+      "max_objective_difference": 5.626354886303401e-17,
+      "max_dual_equality_residual": 4.85722573273506e-17,
+      "max_box_violation": 1.3877787807814457e-17,
+      "max_recomputed_gap": 5.868797870041796e-11,
+      "max_stationarity_or_reference_KKT": 1.071109451133978e-10,
+      "source_sha256": "eabce830621fe9eb57addd1ae68a5c2240dd37c5dd41f5d068482f96bff2a41c"
+    },
+    {
+      "version": "release_v4",
+      "lights": 12,
+      "method": "l2",
+      "pixels": 5,
+      "max_objective_difference": 3.439866239617523e-16,
+      "max_dual_equality_residual": 8.326672684688674e-16,
+      "max_box_violation": 0,
+      "max_recomputed_gap": 5.891534868646683e-17,
+      "max_stationarity_or_reference_KKT": 5.10702591327572e-15,
+      "source_sha256": "30d4887bca18edf16745adf690cd137850d8f42771a789735898fa4bdacf2134"
+    },
+    {
+      "version": "release_v4",
+      "lights": 12,
+      "method": "l1",
+      "pixels": 5,
+      "max_objective_difference": 1.5819508443610948e-08,
+      "max_dual_equality_residual": 8.604228440844963e-16,
+      "max_box_violation": 0.0,
+      "max_recomputed_gap": 9.387181018093805e-09,
+      "max_stationarity_or_reference_KKT": 1.3322676295501878e-15,
+      "source_sha256": "30d4887bca18edf16745adf690cd137850d8f42771a789735898fa4bdacf2134"
+    },
+    {
+      "version": "release_v4",
+      "lights": 12,
+      "method": "huber",
+      "pixels": 5,
+      "max_objective_difference": 4.653637332621065e-17,
+      "max_dual_equality_residual": 6.938893903907228e-17,
+      "max_box_violation": 0.0,
+      "max_recomputed_gap": 3.2223966645970213e-10,
+      "max_stationarity_or_reference_KKT": 7.166751862103249e-10,
+      "source_sha256": "30d4887bca18edf16745adf690cd137850d8f42771a789735898fa4bdacf2134"
+    },
+    {
+      "version": "release_v4",
+      "lights": 24,
+      "method": "l2",
+      "pixels": 5,
+      "max_objective_difference": 1.4650240746516716e-16,
+      "max_dual_equality_residual": 1.1102230246251565e-15,
+      "max_box_violation": 0,
+      "max_recomputed_gap": 0.0,
+      "max_stationarity_or_reference_KKT": 1.071365218763276e-14,
+      "source_sha256": "30d4887bca18edf16745adf690cd137850d8f42771a789735898fa4bdacf2134"
+    },
+    {
+      "version": "release_v4",
+      "lights": 24,
+      "method": "l1",
+      "pixels": 5,
+      "max_objective_difference": 1.7382049028720375e-15,
+      "max_dual_equality_residual": 6.661338147750939e-16,
+      "max_box_violation": 0.0,
+      "max_recomputed_gap": 4.134354714241672e-15,
+      "max_stationarity_or_reference_KKT": 6.106226635438361e-16,
+      "source_sha256": "30d4887bca18edf16745adf690cd137850d8f42771a789735898fa4bdacf2134"
+    },
+    {
+      "version": "release_v4",
+      "lights": 24,
+      "method": "huber",
+      "pixels": 5,
+      "max_objective_difference": 9.370140167993545e-17,
+      "max_dual_equality_residual": 6.938893903907228e-17,
+      "max_box_violation": 1.3877787807814457e-17,
+      "max_recomputed_gap": 6.258896033045732e-09,
+      "max_stationarity_or_reference_KKT": 1.8202754512031127e-08,
+      "source_sha256": "30d4887bca18edf16745adf690cd137850d8f42771a789735898fa4bdacf2134"
+    }
+  ],
+  "historical": {
+    "counts": {
+      "l1": 154,
+      "l2": 154,
+      "huber": 162
+    },
+    "l2_max_absolute_stationarity": 1.85756632839003e-12,
+    "robust_max_recorded_gap": 9.999991116838085e-05,
+    "l2_has_gap_gate": false
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "scope": "SYNTHETIC ONLY; no image, reconstruction, NVS, or real memory evaluation",
+  "seed": 9602,
+  "records": 14,
+  "state_dimension": 6,
+  "budget_records": 4,
+  "relaxation": {
+    "weights": [
+      0.0,
+      0.12645878808286426,
+      0.0,
+      0.0,
+      0.0,
+      0.867086399273642,
+      0.0,
+      0.0,
+      0.9799052062244691,
+      0.3092796908496689,
+      0.0,
+      0.8099154334130771,
+      0.0,
+      0.9073544821562789
+    ],
+    "objective": 14.383721249806893,
+    "certified_objective_upper_bound": 14.38372132344608,
+    "first_order_gap": 7.363918706759787e-08,
+    "iterations": 23
+  },
+  "strategies": {
+    "fifo": {
+      "ids": [
+        10,
+        11,
+        12,
+        13
+      ],
+      "logdet": 9.789326325298417
+    },
+    "individual_trace_topk": {
+      "ids": [
+        9,
+        8,
+        5,
+        13
+      ],
+      "logdet": 13.05982346556796
+    },
+    "greedy_logdet": {
+      "ids": [
+        13,
+        5,
+        8,
+        11
+      ],
+      "logdet": 14.210893307613974
+    },
+    "relaxation_topk": {
+      "ids": [
+        11,
+        5,
+        13,
+        8
+      ],
+      "logdet": 14.210893307613974
+    },
+    "relaxation_topk_plus_swap": {
+      "ids": [
+        11,
+        5,
+        13,
+        8
+      ],
+      "logdet": 14.210893307613974
+    },
+    "exhaustive_discrete_optimum": {
+      "ids": [
+        5,
+        8,
+        11,
+        13
+      ],
+      "logdet": 14.210893307613974
+    }
+  },
+  "random_200": {
+    "mean_logdet": 8.371302004917885,
+    "std_logdet": 2.102980063418783
+  },
+  "checks": {
+    "gradient_max_abs_error": 9.946115042680503e-10,
+    "budget_sum": 4.0,
+    "exhaustive_discrete_gap_to_bound": 0.17282801583210627
+  },
+  "trace": [
+    {
+      "iteration": 0,
+      "objective": 11.865680822220792,
+      "upper_gap": 4.0031291174960515
+    },
+    {
+      "iteration": 22,
+      "objective": 14.383721249806893,
+      "upper_gap": 7.363918706759787e-08
+    }
+  ]
+}

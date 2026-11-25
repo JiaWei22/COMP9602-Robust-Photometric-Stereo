@@ -1,0 +1,54 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>鲁棒光度立体：优化性质、凸性与差异化方案</title><style>body{max-width:1050px;margin:40px auto;padding:0 25px;font:17px/1.8 system-ui;color:#203040}h1,h2{color:#15546b}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccd7dd;padding:10px;text-align:left;vertical-align:top}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f7;padding:18px}a{color:#006d98}</style>
+<h1>鲁棒光度立体：模型复核与差异化方案</h1><p>2026-10-09。补充此前项目计划，区分“优化建模正确”“计算上可求全局最优”“物理恢复准确”和“方法新颖”四件事。本次进行了文献与数学复核，未运行新方法实验。</p>
+<h2>1．这是优化问题，但不是所有光度立体模型都凸</h2><p>输入固定：线性亮度矩阵Y∈R<sup>m×P</sup>与已标定方向光照L∈R<sup>m×3</sup>。变量：G∈R<sup>3×P</sup>与异常修正E∈R<sup>m×P</sup>。G的列是ρn；优化后再归一化为法线。多个观测存在噪声或冲突，目标函数决定如何折中，不是只写方程Y=LG。</p>
+<pre>基础模型：minimize_(G,E) F=(1/2)||Y−LG−E||²_F+λ||E||₁，λ&gt;0。</pre>
+<p>模型中的L1为元素绝对值之和。固定G后E=soft(Y−LG,λ)，消去E后就是Huber回归。此基础模型属于已有鲁棒估计思想，不能作为新方法。估计物理反照率ρ与单位法线n时若写成ρn，有乘积及球面约束；将未知光照也加入LG会产生双线性。真实阴影的max(0,lᵀg)数据项一般也不能直接认定凸。固定L、合并g=ρn是保持凸性的关键。</p>
+<h2>2．严谨的凸性证明</h2><p>令x=[vec(G);vec(E)]，b=vec(Y)，A=[I_P⊗L, I_(mP)]。平方残差为f(x)=||Ax−b||²/2，Hessian=AᵀA。任意v满足vᵀAᵀAv=||Av||²≥0，故f凸；λ||E||₁凸。整个定义域为欧氏空间，是凸集，故基础问题是凸优化。</p>
+<p>AᵀA通常奇异，因为不同G、E能产生相同总解释，因此不能据此说严格凸或解必唯一。凸性意味着可找到优化目标的全局最优解，不意味着该解必是真实法线。光照不足、密集镜面反射、阴影、标定错误和近零反照率仍可能造成失败。</p>
+<h2>3．代表性相关工作及其做法</h2>
+<table><tr><th>工作</th><th>主要做法</th><th>与本项目的关系</th></tr>
+<tr><td>Wu等，ACCV 2010<br><a href="https://people.eecs.berkeley.edu/~yima/matrix-rank/stereo.html">作者项目页</a></td><td>利用理想Lambertian图像矩阵的低秩结构，以核范数、稀疏误差和缺失观测恢复，采用增广拉格朗日方法。</td><td>已有凸恢复路线。固定已知L后直接参数化LG，不必单独对其施加核范数；我们的方案不是首个凸光度立体方法。</td></tr>
+<tr><td>Ikehata等，CVPR 2012<br><a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/SBLPS_cvpr2012.pdf">原论文</a></td><td>将非Lambertian效应建模为稀疏加性异常；研究凸L1松弛和稀疏Bayesian学习，主要方法采用后者。</td><td>基础稀疏误差／L1路线已有。SBL涉及不同的推断目标，不能因为每轮解线性子问题就称整体凸。基础Huber不是复现该论文全部SBL方法。</td></tr>
+<tr><td>Verbiest与Van Gool，CVPR 2008<br><a href="https://citeseerx.ist.psu.edu/document?doi=a896b337a36b8c53e369998cb872586264cd3e7e&repid=rep1&type=pdf">原论文</a></td><td>用隐藏内点图区分正常和异常观测，以MRF表示空间连贯性，采用mean-field EM并估计置信度。</td><td>“异常成片出现”不是新发现。我们的连续凸修正场与其离散隐变量／概率推断表达不同，但必须引用。</td></tr>
+<tr><td>Quéau、Lauze、Durou，2015<br><a href="https://citeseerx.ist.psu.edu/document?doi=6e8510aecfe52bfdc34e6fa6be4baffa036ff96b&repid=rep1&type=pdf">L1-TV原论文</a></td><td>对透视、空间变化光照等设置建立L1-TV变分方法，直接恢复形状并处理可积性。</td><td>将鲁棒估计和TV结合也已有。我们的变量是固定光照下的G与异常E，不能声称首个TV光度立体。</td></tr>
+<tr><td>Quéau等，A non-convex variational approach…<br><a href="https://researchprofiles.ku.dk/en/publications/a-non-convex-variational-approach-to-photometric-stereo-under-ina/">大学论文页面</a></td><td>处理不准确光照、自阴影和鲁棒损失，以交替重加权最小二乘求非凸模型。</td><td>物理模型更丰富可能牺牲凸性；本课程项目选择固定L，以保留完整凸性论证。</td></tr></table>
+<p>以上是针对课程选题的代表性检索，不是穷尽文献的新颖性审查。未确认下面的精确组合是否已在其他论文使用；没有“首次提出”的依据。课程要求目前也没有已查到的必须发表级创新条款，评分rubric仍待公布。</p>
+<h2>4．推荐的差异化设置：空间连贯异常修正，而不是直接平滑法线</h2><p><strong>题目：</strong>空间连贯异常建模的凸鲁棒光度立体。基础模型逐像素处理稀疏误差；本方案检验：光照图像中的阴影／高光往往形成连贯区域，在异常修正场加入空间先验能否改善恢复并减少零散错误修正？这是实验假设，不是保证。</p>
+<pre>minimize_(G,E)
+  (1/2)||Y−LG−E||²_F + λΣᵢⱼ|Eᵢⱼ|
+  + γΣᵢ Σ_(j,k)∈𝒩 wⱼₖ |Eᵢⱼ−Eᵢₖ|
+其中 λ&gt;0，γ≥0，wⱼₖ≥0固定，𝒩为mask内四邻域。</pre>
+<p>首版w=1，γ=0严格退化为基础Huber模型；后续可选固定的观测边缘权重。每个光照i的E是一张图，对它施加图TV，而不是把相邻光照编号当邻域。权重不能作为任意可变的优化变量，否则可能退化或破坏联合凸性。</p>
+<p>不对归一化法线n=G/||G||直接施加并声称凸的TV；归一化是非线性的。也不将TV(G)叫作纯法线平滑，因为G同时包含反照率。对E正则的目的，是不直接要求物体的几何细节平滑，但仍可能间接影响G。</p>
+<p>当前像素列尺度归一化会改变邻域修正的物理尺度含义，必须固定一种协议：主实验使用相同观测归一化的E，解释为相对亮度修正；附加消融比较公共全局尺度。不要把相对修正的平滑等同于物理辐射量平滑。</p>
+<h2>5．新模型凸性证明与标准形式</h2><p>令D为固定图差分算子，(DE)_(i,jk)=wⱼₖ(Eᵢⱼ−Eᵢₖ)。新项是γ||DE||₁，线性算子与凸范数复合仍凸，且γ≥0。前两项已证凸，所有变量定义域凸，因此新问题仍全局凸。</p>
+<pre>引入T≥E、T≥−E；S≥DE、S≥−DE。
+minimize (1/2)||Y−LG−E||²_F + λΣT + γΣS。
+目标为凸二次＋线性项，全部约束线性，因此是凸QP。
+γ=0回到原模型；若换成二维各向同性TV的L2范数，则可写SOCP。
+不要将各向异性L1-TV版本说成必须用SOCP。</pre>
+<h2>6．求解：投影消元＋两块ADMM</h2><p>基础模型仍使用原先交替最小二乘与soft-threshold。新模型的E更新不再是独立soft-threshold，不能沿用原更新式假装已考虑空间项。推荐先在32×32 crop用CVXPY QP验证，再实施两块ADMM。</p>
+<pre>假设L列满秩；Q=I−LL†是光照方向上的正交投影。
+消去G：min_E (1/2)||Q(Y−E)||²_F+λ||E||₁+γ||DE||₁。
+不显式形成完整Q：QX=X−L(L†X)。
+分裂变量Z=E，V=DE，scaled dual为U、W，β&gt;0。
+E更新：解SPD线性系统
+  (Q+βI+βD*D)E = QY+β(Z−U)+βD*(V−W)
+Z ← soft(E+U, λ/β)
+V ← soft(DE+W, γ/β)
+U ← U+E−Z
+W ← W+DE−V
+最后G=L†(Y−E)，nⱼ=gⱼ/||gⱼ||。</pre>
+<p>D*为D的伴随。Q作用在光照维，D作用在像素邻域。SPD来自βI，使用矩阵无显式构造的共轭梯度求解；先float64核验，后PyTorch GPU。Z、V作为一个联合第二块更新，所以采用标准两块分裂框架，不把三个独立变量块随意顺序更新并套用两块ADMM收敛结论。</p>
+<p>停止条件同时检查原始残差E−Z与DE−V，以及对应对偶残差；记录内层CG误差，理论收敛要求精确子问题或受控的可求和误差，不能只把CG固定很粗几步就保证收敛。基础模型的对偶gap公式不直接适用于γ&gt;0；新模型小规模用参考QP目标／KKT核验，全规模报告ADMM残差和求解精度。可再推导新对偶，但不混用旧证书。</p>
+<p>GPU上TV跨像素耦合，不能像基础模型一样任意独立chunk切图。优先整张物体mask求解；显存不足可逐光照处理D运算并保持全局E/G状态，或采取有边界一致约束的分块算法。无边界约束的tile只能标为另一个近似问题。96×P float32单个E约百MiB数量级，8GB显存有望容纳，但实际以pilot峰值为准。</p>
+<h2>7．新增实验：必须证明改变有作用，而不只是换公式</h2><table><tr><th>对照</th><th>解释</th></tr>
+<tr><td>L2、L1、基础Huber</td><td>标准估计基线，使用完全相同观测和预处理。</td></tr>
+<tr><td>Huber＋空间TV(E)</td><td>本项目改动；λ与γ只在验证物体选择。包含γ=0，并按验证集表现决定是否采用非零值。</td></tr>
+<tr><td>同等异常比例：独立散点 vs 连续区域</td><td>在相同法线、光照、噪声、幅度和异常数量下只改变空间组织；检验空间先验的真正作用。</td></tr>
+<tr><td>光照数与γ曲线</td><td>检查信息不足时是否有收益，过强TV是否扩大异常或消除真实差异。</td></tr>
+<tr><td>正常区域／细节区域误差</td><td>确认收益不只是整图平均，展示法线误差、异常修正图及失败案例。</td></tr></table>
+<p>合成实验可以使用已知异常mask测检测精确率／召回率；真实数据没有异常真值时，不能把|E|图称为真实阴影分割准确率。区域型异常可能被空间正则错误扩张，幅度不平滑的高光也可能被误惩罚，需分析。gamma调参增加自由度，采用独立验证与相同测试协议；不承诺一定优于基础Huber。</p>
+<h2>8．建议执行顺序</h2><ol><li>先完成基础Huber与参考QP数值对照。</li><li>在小合成平滑表面中加入相同占比的散点与块状异常，验证γ=0等价回退以及新求解器。</li><li>若新模型显示合理收益，再在DiLiGenT验证集确定λ、γ，并冻结参数。</li><li>做两个物体pilot，再扩展此前8物体最终评测；保留原方法作为对照。</li><li>若无收益，完整报告负结果与原因，不把未验证猜想写成贡献。</li></ol>
+<p><strong>结论定位：</strong>“我们实现并评估一种空间连贯异常修正的凸模型，与逐像素鲁棒估计比较，分析其适用条件和代价。”适合作为课程项目的改进方案；发表级新颖性需要进一步精确检索和实验，当前不作保证。整体难度从基础方案提高到中等；GPU不是创新点，自写ADMM也不等于新算法。</p>
+</html>

@@ -1,0 +1,302 @@
+% Reusable mathematical source, audited against release_v3 and release_v4.
+% Requires amsmath, amssymb and bibliography keys boyd2004, boyd2011, restart2012.
+% No theorem environments or external macros required.
+% This is a full derivation draft, not a five-page submission or a novelty claim.
+
+\section{Observation model and scope}
+For one foreground pixel, let $m$ denote the number of selected illuminations,
+$L\in\mathbb R^{m\times3}$ the known lighting matrix, and $b\in\mathbb R^m$
+the intensity-corrected grayscale observations. Row $i$ of $L$ is $l_i^\top$.
+The simplified Lambertian model is $b_i=\rho l_i^\top n+\epsilon_i$,
+where $\|n\|_2=1$. This linear model does not explicitly model attached or cast
+shadows, specular reflection, or interreflection; these effects contribute to
+the residual rather than being physically resolved by the regression.
+We estimate the scaled normal instead of jointly optimizing a unit normal and
+albedo. The lighting is fixed throughout optimization.
+
+\paragraph{Implemented preprocessing.}
+The unsigned 16-bit RGB values are divided by $65535$, divided channelwise by
+the supplied positive light intensities, and averaged over the three channels.
+For pixel $p$, the solver input is
+\begin{equation}
+ s_p=\max\{\operatorname{median}_i |b_{ip}|,10^{-6}\},\qquad
+ y_p=b_p/s_p .
+\end{equation}
+The scale is computed from observations only and recomputed for the selected
+lights in each few-light experiment. All methods use the same scale for a
+given pixel and light subset. Below, $g\in\mathbb R^3$ always denotes the
+scaled normal in these normalized observation units, so that $y\approx Lg$.
+The corresponding original-unit scaled normal is $s_p g_p$.
+The saved arrays contain $g_p$, not $s_p g_p$: their lengths must not be
+reported directly as original-unit albedo. Positive scaling cancels when
+recovering the normal, $\hat n=\hat g/\|\hat g\|_2$ for nonzero $\hat g$.
+
+The threshold $\eta>0$ is in normalized residual units. In original units it
+corresponds to the pixel-dependent threshold $s_p\eta$, because
+$h_\eta(r/s_p)=s_p^{-2}h_{s_p\eta}(r)$.
+Per-pixel scaling leaves exact L2 and L1 normal estimates unchanged, but is
+part of the Huber model specification. It also affects numerical stopping
+scales. The objective is a sum over lights, not a mean.
+
+\section{Convex objectives and existence}
+We use standard convex-analysis and duality results~\cite{boyd2004}.
+For $r(g)=y-Lg$, consider
+\begin{align}
+ P_2(g)&=\tfrac12\|r(g)\|_2^2,\\
+ P_1(g)&=\|r(g)\|_1,\\
+ P_H(g)&=\sum_{i=1}^m h_\eta(r_i(g)),
+\end{align}
+where
+\begin{equation}
+ h_\eta(t)=\begin{cases}
+ \tfrac12t^2,& |t|\le\eta,\\
+ \eta|t|-\tfrac12\eta^2,& |t|>\eta.
+ \end{cases}
+\end{equation}
+The full image objective is the sum of these objectives over foreground
+pixels. Without spatial terms, pixels are mathematically independent;
+batching several pixels is only an implementation device. An L1 norm on a
+matrix in this document means the sum of absolute entries, not an induced
+matrix norm.
+
+\paragraph{Proposition 1 (convexity and attainment).}
+For fixed $L$ and $y$, the three objectives are finite, continuous and convex
+in $g$. If $\operatorname{rank}(L)=3$ and $\eta>0$, each attains a minimum.
+The L2 minimizer is unique. Full column rank alone does not imply uniqueness
+for L1 or Huber regression.
+
+\paragraph{Proof.}
+The residual is affine. The square loss and absolute value are convex, and
+the derivative $h_\eta'(t)=\operatorname{clip}(t,-\eta,\eta)$ is nondecreasing,
+so Huber loss is convex. Affine composition and finite summation preserve
+convexity. Full column rank implies
+$\|Lg\|_2\ge\sigma_{\min}(L)\|g\|_2$ with $\sigma_{\min}(L)>0$.
+Consequently $\|y-Lg\|_2\to\infty$ as $\|g\|_2\to\infty$.
+This proves coercivity for L2 and L1. For Huber, use
+$h_\eta(t)\ge\eta|t|-\eta^2/2$ to obtain coercivity as well.
+Continuous coercive functions attain their minima in finite dimensions.
+For L2 the Hessian is $L^\top L\succ0$, proving uniqueness.
+For a counterexample for the other losses, take rows of $L$ equal to
+$(1,0,0),(1,0,0),(0,1,0),(0,0,1)$ and $y=(0,3,0,0)^\top$.
+L1 is minimized at every $g=(a,0,0)^\top$, $a\in[0,3]$;
+Huber with $\eta=1$ is minimized at every such $g$ with $a\in[1,2]$.
+Thus rank three is insufficient for their uniqueness. $\square$
+
+The implementation explicitly rejects a rank-deficient lighting matrix.
+No unit-length constraint is imposed during regression. Jointly unknown
+lighting and normals, or imposing $\|n\|_2=1$ in the optimization, would
+change the convexity argument and are outside the present scope.
+
+\section{Huber loss as a sparse-error formulation}
+The standard Huber robust-approximation model~\cite{boyd2004} admits the following self-contained variational derivation.
+\paragraph{Proposition 2 (exact equivalence).}
+For $\eta>0$,
+\begin{equation}
+ \min_g P_H(g)
+ =\min_{g,e}\left\{\tfrac12\|y-Lg-e\|_2^2+\eta\|e\|_1\right\}.
+ \label{eq:hubersparse}
+\end{equation}
+For fixed $g$, the unique minimizing error is
+\begin{equation}
+ e_i^\star=\operatorname{soft}(r_i,\eta)
+ =\operatorname{sign}(r_i)\max\{|r_i|-\eta,0\}.
+\end{equation}
+\paragraph{Proof.}
+The error subproblem separates into scalar problems
+$\min_e \tfrac12(t-e)^2+\eta|e|$. Its optimality condition is
+$0\in e-t+\eta\partial|e|$.
+For $|t|\le\eta$ it gives $e=0$; otherwise
+$e=t-\eta\operatorname{sign}(t)$. Substitution yields exactly $h_\eta(t)$.
+The scalar quadratic makes the error minimizer unique, even when $g$ is not.
+The joint objective is convex since the squared norm acts on an affine
+expression and the L1 penalty is convex. $\square$
+
+The sparse-error interpretation describes a residual decomposition, not a
+guarantee of identifying the true support of physical shadows or highlights.
+This is an existing robust regression equivalence, not a new loss function.
+
+\section{Conjugates, duality, and optimality conditions}
+Write any of the primal problems as
+$\min_{g,r} F(r)$ subject to $r=y-Lg$ and use the Lagrangian
+\begin{equation}
+ \mathcal L(g,r,v)=F(r)+v^\top(y-Lg-r).
+\end{equation}
+Taking the infimum over $g$ and $r$ yields the dual
+\begin{equation}
+ \max_{v:L^\top v=0} y^\top v-F^*(v).
+ \label{eq:genericdual}
+\end{equation}
+The sign of $v$ is fixed by this Lagrangian convention.
+
+For the scalar losses their conjugates are
+\begin{align}
+ (\tfrac12|\cdot|^2)^*(v)&=\tfrac12v^2,\\
+ |\cdot|^*(v)&=\begin{cases}0,&|v|\le1,\\+\infty,&\text{otherwise},\end{cases}\\
+ h_\eta^*(v)&=\begin{cases}\tfrac12v^2,&|v|\le\eta,\\+\infty,&\text{otherwise}.\end{cases}
+\end{align}
+The Huber conjugate follows either by scalar maximization of $vt-h_\eta(t)$
+or from the infimal-convolution expression in Eq.~\eqref{eq:hubersparse}.
+The resulting dual objectives and constraints are
+\begin{align}
+ D_2(v)&=y^\top v-\tfrac12\|v\|_2^2,&L^\top v&=0,\\
+ D_1(v)&=y^\top v,&L^\top v&=0,\quad\|v\|_\infty\le1,\\
+ D_H(v)&=y^\top v-\tfrac12\|v\|_2^2,&L^\top v&=0,\quad\|v\|_\infty\le\eta.
+\end{align}
+All three residual losses are finite and continuous on $\mathbb R^m$.
+The affine equality is feasible (for example, $g=0$, $r=y$), and its feasible
+point lies in the relative interior of the objective domain. The standard
+convex equality-constraint qualification therefore gives strong duality.
+Primal attainment was proved above. L1 and Huber duals attain their optima
+on nonempty compact feasible sets; the L2 dual also attains its optimum
+because of its negative quadratic term.
+
+\paragraph{KKT conditions.}
+For each method, necessary and sufficient optimality conditions are
+\begin{equation}
+ r=y-Lg,\qquad L^\top v=0,\qquad v\in\partial F(r).
+\end{equation}
+For L2 this is $v=r$ and $L^\top(y-Lg)=0$. For L1,
+\begin{equation}
+ v_i=\operatorname{sign}(r_i)\ (r_i\ne0),\qquad v_i\in[-1,1]\ (r_i=0).
+\end{equation}
+For Huber, $v=\operatorname{clip}(r,-\eta,\eta)$, so the optimality condition is
+\begin{equation}
+ L^\top\operatorname{clip}(y-Lg,-\eta,\eta)=0.
+\end{equation}
+In the joint sparse-error formulation the equivalent conditions are
+$v=y-Lg-e$, $L^\top v=0$, and $v\in\eta\partial\|e\|_1$.
+
+\section{Algorithms actually implemented}
+\subsection{L2: pseudoinverse}
+The solution is $g=L^\dagger y$, computed by an SVD pseudoinverse rather
+than explicit formation of $(L^\top L)^{-1}$. The code records the maximum
+absolute entry of $L^\top(y-Lg)$ over each chunk. It sets the L2 convergence
+flag to true directly: no residual threshold or primal--dual gap is used to
+accept L2. Accordingly, L2 should be described as a direct solve with a
+reported stationarity diagnostic, not as passing the iterative gap test.
+
+\subsection{L1: scaled ADMM and selective linear programming}
+Using the scaled ADMM convention~\cite{boyd2011}, introduce $e$ and solve $\min_{g,e}\|e\|_1$ subject to $Lg+e-y=0$.
+With penalty $\beta>0$ and scaled multiplier $u$, the updates are
+\begin{align}
+ g^{k+1}&=L^\dagger(y-e^k-u^k),\\
+ e^{k+1}&=\operatorname{soft}(y-Lg^{k+1}-u^k,1/\beta),\\
+ u^{k+1}&=u^k+Lg^{k+1}+e^{k+1}-y.
+\end{align}
+The implementation uses $\beta=1$, initially $e^0=u^0=0$.
+The multiplier of this constraint is $\lambda=\beta u$; it is the negative
+of the dual variable in Eq.~\eqref{eq:genericdual}. Thus the candidate dual
+is $v=-\beta u$, and the implemented $v=-u$ has the correct sign.
+The logged ADMM residual norms are
+$\|Lg+e-y\|_F$ and $\|L^\top(e^{k+1}-e^k)\|_F$ for $\beta=1$.
+They are diagnostics, not the implemented stopping condition.
+
+The main and repeated-timing experiments use release v3, with up to
+$30000$ ADMM iterations. The few-light experiments use release v4, which
+caps ADMM at $3000$ and sends only pixels failing the gap test to HiGHS:
+\begin{equation}
+ \min_{g,t}\mathbf1^\top t\quad\text{subject to}\quad
+ Lg-t\le y,\quad -Lg-t\le-y,\quad t\ge0.
+\end{equation}
+This is exactly the same L1 objective. If $a,b\le0$ are SciPy's objective
+sensitivities to the right-hand sides of the first and second inequalities,
+the corresponding dual variable is $v=a-b$, as used by the code.
+It is subsequently projected and scaled as described below.
+LP-polished pixels must not be described as pure ADMM solves, nor their
+timing pooled with the main ADMM-only timing without explicit explanation.
+
+\subsection{Huber: QR coordinates and accelerated gradient with restart}
+For a thin QR factorization $L=QR$, with $Q^\top Q=I_3$ and invertible $R$,
+set $x=Rg$. This invertible change of coordinates preserves the objective:
+\begin{equation}
+ f(x)=\sum_i h_\eta(y_i-(Qx)_i),\qquad
+ \nabla f(x)=-Q^\top\operatorname{clip}(y-Qx,-\eta,\eta).
+\end{equation}
+Clipping is nonexpansive in Euclidean norm, hence
+\begin{align}
+ \|\nabla f(x)-\nabla f(z)\|_2
+ &\le\|Q^\top\|_2\|Q(x-z)\|_2\le\|x-z\|_2.
+\end{align}
+The gradient is therefore 1-Lipschitz and a gradient step of size one is
+valid. This statement concerns a gradient step, not monotonicity of the
+entire accelerated sequence.
+
+The gradient-based adaptive restart follows the criterion of
+O'Donoghue and Cand\`es~\cite{restart2012}.
+The implemented per-pixel recurrence starts from
+$x^0=z^0=Q^\top y$, $t^0=1$ and computes
+\begin{align}
+ x^{k+1}&=z^k+Q^\top\operatorname{clip}(y-Qz^k,-\eta,\eta),\\
+ \bar t^{k+1}&=\tfrac12(1+\sqrt{1+4(t^k)^2}),\\
+ a^{k+1}&=\langle z^k-x^{k+1},x^{k+1}-x^k\rangle.
+\end{align}
+If $a^{k+1}>0$, set $t^{k+1}=1$ and $z^{k+1}=x^{k+1}$.
+Otherwise set $t^{k+1}=\bar t^{k+1}$ and
+\begin{equation}
+ z^{k+1}=x^{k+1}+\frac{t^k-1}{\bar t^{k+1}}(x^{k+1}-x^k).
+\end{equation}
+Each pixel has its own momentum and restart decision. Recovery of $g$ uses
+the triangular solve $Rg=x$. QR is a reparameterization, not a regularizer
+or a new statistical model. The implemented restart is an algorithmic
+choice; this draft does not assert an $O(k^{-2})$ rate for this restarted
+recurrence or monotonicity of its objective values. Numerical termination
+is assessed separately using a primal--dual gap.
+
+\section{Stopping rule and the meaning of a numerical certificate}
+At a certificate check, the candidate is $w=-u$ for L1 and
+$w=r-\operatorname{soft}(r,\eta)=\operatorname{clip}(r,-\eta,\eta)$ for Huber.
+Let $b=1$ for L1 and $b=\eta$ for Huber. The code constructs
+\begin{equation}
+ q=(I-LL^\dagger)w,\qquad
+ v=q/\max\{1,\|q\|_\infty/b\}.
+\end{equation}
+In exact arithmetic, $L^\top v=0$ and $\|v\|_\infty\le b$. Thus $v$ is
+dual feasible, even when the raw candidate is not. The primal is evaluated
+at the current $g$, using the residual norm for L1 and the exactly minimized
+error variable for Huber; it is not evaluated at a potentially infeasible
+intermediate ADMM pair.
+
+For each pixel the recorded normalized gap is
+\begin{equation}
+ \gamma=\frac{P(g)-D(v)}{1+|P(g)|+|D(v)|}.
+\end{equation}
+Checks occur every $25$ iterations and at the iteration cap. A chunk stops
+when the maximum of these per-pixel gaps is at most $10^{-4}$, rather than
+when only the mean gap is small. The full solve passes if every chunk passes.
+If any computed gap is below $-10^{-8}$ the code raises an error; negative
+values between $-10^{-8}$ and zero are tolerated as numerical error. Reaching
+the iteration cap is not itself success. Release v4 recomputes this test
+after LP polishing.
+
+For an exactly dual-feasible $v$, weak duality gives
+\begin{equation}
+ 0\le P(g)-P^\star\le P(g)-D(v).
+\end{equation}
+Consequently the stopping rule bounds suboptimality by
+$10^{-4}(1+|P|+|D|)$ in exact arithmetic. It is a normalized absolute gap,
+not a literal relative error with respect to $P^\star$. Summing pixelwise
+gaps also bounds the image objective error, but the actual stopping rule is
+the stronger per-pixel maximum criterion.
+
+\paragraph{Floating-point limitation.}
+The computations use float64. SVD projection and division enforce dual
+constraints only approximately, not by interval arithmetic. For an
+unconstrained primal variable $g$, a nonzero $L^\top v$ means $D(v)$ is not
+formally a dual lower bound, however small that residual may be. Therefore
+the saved values are numerical primal--dual certificates, supported by
+independent solver checks, not rigorous machine-verified error bounds.
+The stored iterative records do not separately report the final dual
+equality and box residuals. Stronger numerical validation should measure
+these residuals, finite values and objective consistency independently.
+The L2 flag has the distinct semantics described above.
+
+\paragraph{Optimization versus geometry.}
+A small objective gap certifies neither a small normal-angle error nor
+physical model correctness. In particular, the robust models need not be
+strictly convex; normalization is sensitive near $g=0$; and non-Lambertian
+effects remain. The evaluation marks a predicted vector invalid when it is
+nonfinite or has norm at most $10^{-12}$, assigning $180^\circ$ to that pixel
+when ground truth is valid. Ground-truth validity is defined independently
+by finiteness and norm greater than $10^{-8}$. All methods use the same
+valid ground-truth set. Normal-angle evaluation and optimization stopping
+must remain separate claims in the final paper.

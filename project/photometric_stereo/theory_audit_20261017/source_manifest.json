@@ -1,0 +1,8 @@
+{
+  "release_v3/solvers.py": "eabce830621fe9eb57addd1ae68a5c2240dd37c5dd41f5d068482f96bff2a41c",
+  "release_v4/solvers.py": "30d4887bca18edf16745adf690cd137850d8f42771a789735898fa4bdacf2134",
+  "release_v3/experiment.py": "3e8b2adcb400aea2141d00e3063aadd3d269440df093489138bf916a1c4e9040",
+  "release_v4/experiment.py": "3e8b2adcb400aea2141d00e3063aadd3d269440df093489138bf916a1c4e9040",
+  "release_v3/continue_experiments.py": "5548002d4f946bf482c6775be59a5207c43a45c42445d4f357f72e9b939ff320",
+  "release_v4/run_few_lights.py": "e39b76b5ded9bc33ae36c2203afd40f2ca9c488ffd8abcf753f2d2b9ef3df8b4"
+}

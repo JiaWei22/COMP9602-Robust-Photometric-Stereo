@@ -1,0 +1,22 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\title{Robust Calibrated Photometric Stereo via Convex Regression\\\large Mathematical Derivations and Implementation Audit}
+\author{COMP9602 Project Working Notes}
+\date{17 October 2026}
+\begin{document}
+\maketitle
+\noindent\textbf{Scope.} This companion contains reusable theory and an implementation audit, not the final five-page submission. The losses and algorithms are established methods; no new loss or general convergence theorem is claimed. Convex-analysis terminology follows Boyd and Vandenberghe~\cite{boyd2004}; scaled ADMM follows Boyd et al.~\cite{boyd2011}; adaptive gradient restart follows O'Donoghue and Candes~\cite{restart2012}.
+\input{theory_sections}
+\section{Independent implementation checks}
+The local solver sources match the SHA256 hashes of the remote releases used for this audit. Twelve small solve groups (five pixels each) were checked against independent least-squares, HiGHS LP, and BFGS references, using float64 on CPU. The maximum normalized objective discrepancy was $1.582\times10^{-8}$; the maximum recomputed dual equality residual was $1.444\times10^{-15}$. Additional checks covered Huber elimination and scaling, finite-difference gradients, forced LP polishing, rank rejection, and zero-normal handling. These finite tests support implementation correctness but do not replace the proofs or cover every possible input.
+
+A read-only audit of 470 saved run certificates found 154 L2, 154 L1, and 162 Huber solves. The maximum recorded absolute L2 stationarity residual was $1.858\times10^{-12}$. The maximum recorded normalized gap among the 316 robust solves was $9.999991\times10^{-5}$. This historical check inspects saved certificate fields; it does not independently re-solve every real-data pixel. L2 did not use a gap acceptance gate.
+\begin{thebibliography}{9}
+\bibitem{boyd2004} S. Boyd and L. Vandenberghe. \emph{Convex Optimization}. Cambridge University Press, 2004. \url{https://web.stanford.edu/~boyd/cvxbook/}
+\bibitem{boyd2011} S. Boyd, N. Parikh, E. Chu, B. Peleato, and J. Eckstein. Distributed Optimization and Statistical Learning via the Alternating Direction Method of Multipliers. \emph{Foundations and Trends in Machine Learning}, 3(1):1--122, 2011. \url{https://web.stanford.edu/~boyd/papers/admm_distr_stats.html}
+\bibitem{restart2012} B. O'Donoghue and E. Candes. Adaptive Restart for Accelerated Gradient Schemes. arXiv:1204.3982, 2012. \url{https://arxiv.org/abs/1204.3982}
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,13 @@
+{
+  "directory_names": [
+    ".venv",
+    ".venv-v5",
+    "__pycache__",
+    ".git"
+  ],
+  "files": [
+    ".DS_Store",
+    "photometric_stereo/.DS_Store",
+    "photometric_stereo/paper_20261017/tools/tectonic"
+  ]
+}

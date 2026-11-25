@@ -1,0 +1,18 @@
+[
+  {
+    "path": "photometric_stereo/results/revision_v5_paired_20261020/bearPNG_r0_matched.npz",
+    "bytes": 1264485,
+    "sha256": "0f1cb8c5c86df11412c665bc4223ea41c4023371958860f2affb692ab1084a55",
+    "archive": "COMP9602-recovered-results.tar.gz",
+    "recovery_source": "huawei-ecs-wjw:/data/comp9602_ps_20261017/runs/revision_v5_paired_20261020/bearPNG_r0_matched.npz",
+    "remote_sha256_verified": true
+  },
+  {
+    "path": "photometric_stereo/results/revision_v5_paired_20261020/catPNG_r0_matched.npz",
+    "bytes": 1378361,
+    "sha256": "196d9823530be366a20c4edd05439abf3a491da4fc674f7a5ff57303d8cfd13c",
+    "archive": "COMP9602-recovered-results.tar.gz",
+    "recovery_source": "huawei-ecs-wjw:/data/comp9602_ps_20261017/runs/revision_v5_paired_20261020/catPNG_r0_matched.npz",
+    "remote_sha256_verified": true
+  }
+]

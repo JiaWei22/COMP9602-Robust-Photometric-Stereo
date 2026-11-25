@@ -1,0 +1,85 @@
+"""Independent convex regression solvers; no spatial terms or learned components."""
+import time
+import numpy as np
+import torch
+
+def soft(x, threshold):
+    return torch.sign(x) * torch.clamp(torch.abs(x)-threshold, min=0)
+
+def sync(device):
+    if str(device).startswith('cuda'): torch.cuda.synchronize()
+
+def solve(L, Y, method, eta=.1, device='cpu', tol=1e-4, max_iter=30000, chunk=8192):
+    """Returns scaled normals and per-chunk primal/dual certificates, float64.
+    All norm penalties are elementwise. L1 uses scaled ADMM (beta=1).
+    Huber uses exact block coordinate minimization of the sparse-error form.
+    """
+    L = torch.as_tensor(L, dtype=torch.float64, device=device)
+    if L.ndim != 2 or L.shape[1] != 3 or torch.linalg.matrix_rank(L) != 3:
+        raise ValueError('Lighting must be a full rank m x 3 matrix')
+    if eta <= 0: raise ValueError('eta must be positive')
+    P = torch.linalg.pinv(L)
+    results, records = [], []
+    sync(device); start=time.perf_counter()
+    for j in range(0,Y.shape[1],chunk):
+        y=torch.as_tensor(Y[:,j:j+chunk],dtype=torch.float64,device=device)
+        g=P@y; history=[]
+        if method=='l2':
+            r=y-L@g
+            record={'iterations':1,'converged':True,'max_stationarity':float((L.T@r).abs().max())}
+        else:
+            e=torch.zeros_like(y); u=torch.zeros_like(y)
+            for it in range(1,max_iter+1):
+                if method=='huber':
+                    e=soft(y-L@g,eta)
+                    g=P@(y-e)
+                elif method=='l1':
+                    g=P@(y-e-u)
+                    prev=e
+                    e=soft(y-L@g-u,1.)
+                    u=u+L@g+e-y
+                else: raise ValueError(method)
+                if it%25==0 or it==max_iter:
+                    r=y-L@g
+                    if method=='huber':
+                        # primal evaluated at optimal E for current G
+                        eopt=soft(r,eta)
+                        primal=(.5*(r-eopt)**2+eta*eopt.abs()).sum(0)
+                        v=r-eopt; bound=eta
+                    else:
+                        primal=r.abs().sum(0)
+                        v=-u; bound=1.
+                    v=v-L@(P@v)
+                    v=v/torch.clamp(v.abs().amax(0)/bound,min=1.)
+                    dual=(y*v).sum(0)
+                    if method=='huber': dual-=.5*(v*v).sum(0)
+                    gap=(primal-dual)/(1+primal.abs()+dual.abs())
+                    if float(gap.min()) < -1e-8: raise RuntimeError('Invalid negative dual gap')
+                    worst=float(gap.max()); fraction=float((gap>tol).double().mean())
+                    history.append({'iteration':it,'max_relative_gap':worst,'mean_relative_gap':float(gap.mean()),'unconverged_fraction':fraction})
+                    if worst <= tol: break
+            record={'iterations':it,'converged':worst<=tol,'max_relative_gap':worst,'unconverged_fraction':fraction,'history':history}
+            if method=='l1':
+                record.update(primal_residual=float(torch.linalg.norm(L@g+e-y)),dual_residual=float(torch.linalg.norm(L.T@(e-prev))))
+        record.update(start_pixel=j,pixels=y.shape[1])
+        records.append(record); results.append(g.cpu().numpy())
+    sync(device)
+    return np.concatenate(results,axis=1), {'seconds':time.perf_counter()-start,'chunks':records,'converged':all(r['converged'] for r in records),'dtype':'float64','device':device,'tol':tol,'max_iter':max_iter}
+
+def normals(g):
+    length=np.linalg.norm(g,axis=0)
+    valid=np.isfinite(g).all(0)&(length>1e-12)
+    n=np.zeros_like(g); n[:,valid]=g[:,valid]/length[valid]
+    return n, valid
+
+def evaluate(g, truth):
+    n, valid=normals(g)
+    length=np.linalg.norm(truth,axis=0)
+    common=np.isfinite(truth).all(0)&(length>1e-8)
+    if not common.any(): raise ValueError('No valid ground-truth normals')
+    angles=np.full(g.shape[1],np.nan)
+    gt=truth[:,common]/length[common]
+    angle=np.degrees(np.arccos(np.clip((n[:,common]*gt).sum(0),-1,1)))
+    angle[~valid[common]]=180.
+    angles[common]=angle
+    return {'mae':float(angle.mean()),'median':float(np.median(angle)),'p90':float(np.percentile(angle,90)),'failure_rate':float((~valid[common]).mean()),'evaluated_pixels':int(common.sum()),'invalid_gt_pixels':int((~common).sum()),**{f'below_{t}':float((angle<t).mean()) for t in [11.25,22.5,30]}}, angles

@@ -10,9 +10,16 @@ Course project comparing L2, L1 and Huber convex regression for surface-normal e
 - [Original project plan](project/photometric_stereo_plan/)
 
 ## Complete data and results
-The **complete-project-2026-11-25** Release contains `COMP9602-complete-project.tar.gz`, including the local dataset copy, all experiment outputs, raw arrays, numerical certificates, figures, reports, mathematical derivations, manuscript versions and original source packages. Extract it to recover `comp9602_project/` with its original paths. Files not suitable for ordinary Git history are preserved in this attachment, not silently discarded.
+The [complete-project-2026-11-25 Release](https://github.com/JiaWei22/COMP9602-Robust-Photometric-Stereo/releases/tag/complete-project-2026-11-25) contains **two complementary archives**. Download and extract both in the same directory:
 
-`FILE_MANIFEST.json` records every included original file, byte count and SHA-256. `SHA256SUMS.txt` in the Release verifies the archive. `EXCLUDED_RUNTIME_FILES.json` lists excluded reinstallable Python environments, compiled caches, OS metadata and bundled Tectonic executable. No original project files were deleted or changed during export.
+```sh
+tar -xzf COMP9602-complete-project.tar.gz
+tar -xzf COMP9602-recovered-results.tar.gz
+```
+
+Together they preserve the local dataset copy, all experiment outputs, raw arrays, numerical certificates, figures, reports, mathematical derivations, manuscript versions and original source packages under `comp9602_project/`. The second archive contains two historical NPZ results recovered from the original Huawei Cloud run because local reads failed; both SHA-256 hashes were verified against the server. See `RECOVERY_MANIFEST.json` for provenance. Original local files were not overwritten.
+
+The repository's `FILE_MANIFEST.json` and the Release's `COMPLETE_FILE_MANIFEST.json` record every included original file, byte count, SHA-256 and archive assignment. The manifest inside the main archive describes that archive alone. `SHA256SUMS.txt` verifies both downloads. `EXCLUDED_RUNTIME_FILES.json` lists excluded reinstallable Python environments, compiled caches, OS metadata and bundled Tectonic executable. No original project files were deleted or changed during export.
 
 ## Reproduction
 Use Python with numpy, scipy, torch, matplotlib and opencv-python; existing frozen environment records accompany the results. See the release-specific README files for the distinct protocols. New experiment output directories must not already exist. Compile the manuscript with Tectonic or a suitable LaTeX installation.

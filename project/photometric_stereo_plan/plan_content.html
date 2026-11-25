@@ -1,0 +1,139 @@
+<h1>COMP9602课程项目计划：基于凸鲁棒回归的光度立体</h1>
+<p class="lead">固定视角、已知方向光照，从多张图像估计表面法线；比较L2、L1与Huber估计，分析异常观测、光照数量和求解精度的影响。执行版更新：2026-10-17。采用基础鲁棒回归，不加入空间正则。数值核验已通过，华为云对比实验启动中；实验状态与最终结果分开报告。</p>
+<h2>1．项目定位、范围与课程要求</h2>
+<p><strong>英文题目：</strong>Robust Calibrated Photometric Stereo via Convex Regression。核心问题：在相同光照观测下，鲁棒凸估计能否比普通最小二乘更准确地恢复法线？收益在何种异常比例和光照数量下成立，代价是多少？</p>
+<table><tr><th>老师已说明的要求</th><th>本计划对应内容</th></tr>
+<tr><td>项目占24%，每组1–2人</td><td>单人可完成；双人可分为算法／数值核验和数据／评测，交叉复核。</td></tr>
+<tr><td>自己领域的优化问题和文献调研</td><td>三维视觉的法线估计；阅读Lambertian光度立体、鲁棒回归与稀疏异常值研究。</td></tr>
+<tr><td>最好是凸模型；选择／设计求解算法</td><td>固定光照下的凸回归；推导QP、Huber等价形式、KKT、对偶及交替求解。</td></tr>
+<tr><td>Python／Matlab实现并测试；小规模实验可以</td><td>Python自写NumPy／PyTorch求解器，CPU参考求解器核验，合成与真实数据实验。</td></tr>
+<tr><td>5页、双栏、short paper；摘要、引言、正文、实验、参考文献</td><td>按5页总篇幅保守规划，图表优先；无现场presentation。</td></tr></table>
+<p>依据：<a href="https://moodle.hku.hk/mod/resource/view.php?id=4250894">开课课件第7页</a>、<a href="https://moodle.hku.hk/mod/resource/view.php?id=4226720">大纲</a>、09-01录像17:20–19:26。仍需后续确认截止日期、模板、参考文献是否计入5页、是否另交代码、proposal／审批及rubric。不能声称已经满足尚未公布的细则；若更新，调整交付格式和进度。</p>
+<p><strong>必做范围：</strong>固定相机、已知方向光照、单视角、灰度线性观测、逐像素法线恢复。<strong>选做：</strong>CPU／GPU性能比较。明确排除空间正则、TV与异常区域结构建模。首版不做未知光照、近场光源、多视角配准、深度积分、网络训练或复杂反射模型。创新定位是规范的建模、算法核验和实验分析，不宣称发明Huber或稀疏回归。</p>
+<h2>2．数据获取、目录和权限</h2>
+<p>从<a href="https://sites.google.com/site/photometricstereodata/single">DiLiGenT官方页面</a>下载主数据包DiLiGenT.zip（页面标注约850MB）。其10个物体各有96张16-bit PNG，尺寸612×512，并提供光照、物体mask和法线真值。使用主包，不选不含法线真值的DiLiGenT_Test.zip。引用Shi等人的TPAMI 2019数据集论文。</p>
+<p>通过官方页面的下载链接获取，记录来源、日期和本地SHA256；当前只核验页面，尚未验证下载链路。如果华为云访问Google Drive不稳定，先在本地正常下载，再用scp传到独立数据目录；不依赖未知镜像。原始zip和解压数据保留只读副本，预处理另存；不覆盖已有研究数据。</p>
+<pre>建议的华为云工作目录（执行时新建，不是本轮已存在的路径）
+/data/comp9602_ps_20261009/
+  data/raw/             # 原始zip、官方原始数据，保持不变
+  data/processed/       # 每物体Y、L、mask、尺度、像素索引
+  manifests/            # 文件hash、划分、光照子集和随机种子
+  src/                  # 自写求解器和评测
+  configs/              # 固定实验配置
+  runs/&lt;run_id&gt;/        # 每次实验独立目录，失败也保留日志
+  figures/              # 可再生成的论文图
+  reports/              # 结果表、软件环境、运行说明</pre>
+<p>按解压后的README和官方sampleCodeBaseline核对文件，不猜测mat变量名和矩阵排列。官方说明中的行／列文字存在容易混淆的表述，因此代码必须用实际shape、96个文件与光照条目一一验证。没有需要发送邮件或提交外部榜单的步骤。</p>
+<h2>3．预处理：固定为可复现协议</h2>
+<ol>
+<li><strong>文件配对：</strong>使用filenames.txt与官方示例确认图像顺序，配对光照方向和强度；验证图像数量、尺寸、mask、mat内容及有限值。L统一为m×3；检查rank(L)=3，记录条件数。</li>
+<li><strong>保留线性亮度：</strong>以uint16原样读取PNG，再转float64进行预处理。可统一除以65535获得公共数值尺度；禁止转换成8-bit JPEG、逐张自动曝光、直方图均衡或无依据的gamma变换。</li>
+<li><strong>光强归一化：</strong>逐图逐RGB通道除以该通道的已知光照强度，再以固定等权RGB平均得到灰度。原始RGB与灰度转换规则均记录；每个方法使用同一灰度数据。对于正的RGB反照率，这种固定线性组合仍符合简化Lambertian模型。</li>
+<li><strong>像素选择：</strong>只计算官方物体mask内像素，缓存二维索引；正常运行不使用法线真值选像素。主结果使用原始分辨率；开发可以做固定128×128 crop，不能把低分辨率结果直接与官方全分辨率数值比较。</li>
+<li><strong>数据矩阵：</strong>Y为m×P，P是mask内像素数。原始尺度版保留，用于L2和结果导出。</li>
+<li><strong>鲁棒阈值尺度：</strong>每个像素sⱼ=max(medianᵢ|Yᵢⱼ|,10⁻⁶)，对该列除以sⱼ。这是仅由观测确定的正尺度，法线方向不变；模型中的阈值η对应原尺度λⱼ=ηsⱼ。深阴影导致尺度过小的像素需要记录，并做尺度敏感性分析，不能悄悄从评测中移除。</li>
+<li><strong>坐标约定：</strong>按官方基线与评测代码确认法线坐标、通道、轴向和mask边界。不用测试真值搜索逐物体翻转／旋转以降低误差。归一化只用g/||g||；接近零向量单独标记失败。</li>
+<li><strong>输出：</strong>保存Y、L、mask/index、s、处理配置和原文件hash；Normal_gt.mat留在独立评测入口，求解函数不接收GT。</li>
+</ol>
+<h2>4．凸优化模型与理论部分</h2>
+<p>Y∈R<sup>m×P</sup>是已做相同尺度归一化的亮度，L∈R<sup>m×3</sup>是已知光照，G∈R<sup>3×P</sup>的每列gⱼ=ρⱼnⱼ。简单模型Y=LG+noise；阴影、镜面反射、互反射等导致模型偏差。以下F使用元素L1范数，而不是矩阵诱导1范数。</p>
+<pre>M0：L2最小二乘
+    minimize_G  (1/2)||Y−LG||²_F
+    用QR／SVD求解；不要显式逆LᵀL。
+M1：L1回归
+    minimize_G  Σᵢⱼ |Yᵢⱼ−(LG)ᵢⱼ|
+M2：鲁棒稀疏误差模型（主模型）
+    minimize_G,E  F(G,E)=(1/2)||Y−LG−E||²_F + ηΣᵢⱼ|Eᵢⱼ|，η&gt;0
+    等价：minimize_G Σᵢⱼ hη(Yᵢⱼ−(LG)ᵢⱼ)
+    hη(r)=r²/2                   if |r|≤η
+          η|r|−η²/2             otherwise</pre>
+<p><strong>凸性：</strong>残差是G、E的仿射函数，平方范数和元素L1范数凸。固定光照下是全局凸优化，不需要添加单位法线约束。先求G，再归一化得到法线；不能声称原始一般反射的物理恢复问题也全局凸。rank(L)=3有利于估计，但不能单凭rank保证鲁棒解唯一或真实法线可辨识。</p>
+<p><strong>QP形式：</strong>引入T，与E同维；最小化(1/2)||Y−LG−E||²_F+ηΣT，约束−T≤E≤T。因此主模型是凸QP；L1基线用残差绝对值的epigraph可写LP。这里不要将普通元素L1误写成核范数。</p>
+<pre>KKT检查：R=Y−LG−E
+    LᵀR=0
+    Rᵢⱼ=η sign(Eᵢⱼ)  if Eᵢⱼ≠0
+    |Rᵢⱼ|≤η          if Eᵢⱼ=0
+对偶：maximize_U  &lt;Y,U&gt;−(1/2)||U||²_F
+      subject to LᵀU=0，|Uᵢⱼ|≤η
+可行对偶构造：U₀=R−L L†R；U=U₀/max(1,||U₀||∞/η)
+停止证书：gap=F(G,E)−[&lt;Y,U&gt;−||U||²_F/2] ≥0（允许浮点误差）</pre>
+<p>对偶推导和可行解构造是本计划的数学推导，不是引用论文的新结论。极小浮点负gap需检查容差；负值明显则视为实现错误，不剪裁掩盖。课程报告可用这个证书说明自写求解器精度，避免只看目标值变化便宣布最优。</p>
+<h2>5．求解方案：CPU核验＋GPU批量</h2>
+<p><strong>主求解器：交替精确块最小化。</strong>初始化E=0，G用L2解。L固定，所以预计算由QR／SVD得到的伪逆L†，不构造P×P矩阵。每轮：</p>
+<pre>E ← soft(Y−LG, η)
+G ← L†(Y−E)
+soft(r,η)=sign(r) max(|r|−η,0)</pre>
+<p>目标应单调不增。归一化对偶间隙定义为gap/(1+|F|+|D|)。正式执行版最大30000轮（3000轮试跑发现少量像素未达标，保留试跑记录）、float64、每25轮检查逐像素归一化对偶间隙，chunk内最大值≤1e−4才停止。记录未达标像素比例；达到上限仍未达标时显式标记，不改变测试参数追求分数。</p>
+<p><strong>L1基线：</strong>自写分裂ADMM或使用成熟LP求解器小规模核验。正式全图采用批量ADMM，β固定为1；以逐像素对偶间隙为停止准则，额外记录原始／对偶残差。对偶向量由−βU投影到null(Lᵀ)，再缩放到无穷范数≤1，得到可核验的下界。不要逐像素启动十万个CVXPY problem。</p>
+<p><strong>参考求解器：</strong>已实现独立SciPy HiGHS LP（L1）与解析梯度BFGS（Huber）核验；另保留CVXPY＋CLARABEL补充核验脚本，执行版先用12个像素、24光照的float64子问题。SciPy核验独立目标值、解析梯度与LP状态；CVXPY补充核验检查is_dcp、solver status和残差。目标相对差建议≤1e−5作为float64核验起点；若解不唯一，以目标值、KKT和预测LG为主，不要求变量逐位相同。Huber接口的定义可能相差因子2，必须按上述分段定义对应后比较。求解器能力以<a href="https://www.cvxpy.org/tutorial/solvers/">官方文档</a>为准。</p>
+<p><strong>算法对照不是方法对照：</strong>交替求解和直接Huber求解属于同一模型；用于正确性／性能比较。不能把同一个模型的两种实现当作两个独立新方法。可选用Huber梯度下降展示课程算法：梯度−Lᵀclip(Y−LG,−η,η)，步长≤1/||L||²₂；是否添加取决于主实验完成情况。</p>
+<h2>6．华为云运行方案</h2>
+<p>使用已有华为云NVIDIA CUDA主机的空闲资源；2026-10-17已核验：华为云115.175.26.32，4张Tesla V100S 32GB均空闲，数据盘剩余约3.6TB。本项目选择GPU0，独立目录/data/comp9602_ps_20261017。执行前只读检查hostname、磁盘、nvidia-smi及现有任务，再确定单张空闲卡。不要取消研究任务、覆盖研究环境、自动购买实例或指定默认GPU0。若实际是Ascend，应保留CPU方案，另评估torch_npu适配，不假定CUDA可直接运行。</p>
+<table><tr><th>项</th><th>建议配置／原则</th></tr>
+<tr><td>资源</td><td>单张NVIDIA GPU即可；8GB显存作为保守设计目标，CPU 4核、内存16GB、独立磁盘约10GB起步。均为规划值，不是测得需求。</td></tr>
+<tr><td>环境</td><td>新建项目venv，不改现有训练环境。NumPy、SciPy、OpenCV或imageio、PyTorch、CVXPY、Matplotlib、PyYAML；按驱动选择PyTorch官方CUDA wheel。验证后冻结pip freeze。</td></tr>
+<tr><td>批处理</td><td>一个GPU worker；像素chunk从8192开始，试16384／32768。m=96、Pchunk=32768的单个float32矩阵约12MiB，多个状态矩阵加显存开销另计，以pilot峰值为准。</td></tr>
+<tr><td>精度</td><td>CPU核验float64；GPU主结果也采用float64；V100支持双精度，优先保证求解证书可信。禁用TF32以减少数值比较偏差；固定随机种子。</td></tr>
+<tr><td>续跑</td><td>每个run新目录，若目录存在直接拒绝启动。逐case保存法线、证书和CSV；整个阶段完成才写COMPLETE.json。当前不自动续跑，失败后保留现场并使用新目录重跑。</td></tr>
+<tr><td>计时</td><td>GPU预热后synchronize再计时；分别记录预处理／传输／求解／评测／端到端。不能把GPU异步提交时间当求解耗时。</td></tr></table>
+<p>先做一个128×128 crop和一个完整物体pilot，得到吞吐、峰值显存和收敛轮数后，再估算全实验时间。无网络训练，不需要大规模GPU。GPU不一定比CPU更快，小任务若传输占主导，保留这一结果。</p>
+<pre>已实现的命令（在独立华为云目录内运行）
+runtime/bin/python verify_scipy.py verification_scipy.json
+CUDA_VISIBLE_DEVICES=0 runtime/bin/python experiment.py synthetic --out runs/synthetic_v1
+CUDA_VISIBLE_DEVICES=0 runtime/bin/python experiment.py real --data data/pmsData --out runs/real_v1
+# 每次运行使用新输出目录；已存在目录会报错，避免覆盖实验。
+# experiment.py内置预处理、求解证书、metrics.csv、法线npz与对照图输出。
+# 求解计时含chunk上传/下载与证书检查，不含图片加载；不是纯GPU内核时间。</pre>
+<h2>7．实验设计与参数冻结</h2>
+<p><strong>固定划分：</strong>计划用ball和pot1为验证物体，其余8个为最终评测物体；执行时验证这些目录实际存在，并在看测试结果前冻结manifest。这是项目自定义划分，不是官方train/test split。验证物体单列；不能把全部10物体平均当成完全独立测试结果。</p>
+<p>η候选{0.01,0.03,0.1,0.3,1.0}，按两验证物体的平均角度误差选择一个全局值。测试时不逐物体重新调参。更改尺度协议后必须重新验证并保留版本；最终测试前锁定。</p>
+<table><tr><th>实验</th><th>设置</th><th>输出与规模</th></tr>
+<tr><td>E0 数值正确性</td><td>无噪声线性观测、rank3光照；64–256像素，CPU float64与参考QP核对。</td><td>梯度／KKT、目标差、对偶gap、法线误差；所有检查通过才启动真实主实验。</td></tr>
+<tr><td>E1 合成鲁棒性</td><td>半球／已知法线，至少10000像素；光照取实际方向或固定生成并保存。执行版将光照和法线均生成在+z轴25°锥体内，保证所有n·l&gt;0，使用全部96观测，无裁剪；反照率Uniform[0.5,1]。另设物理阴影实验作为选做。</td><td>前者检验算法，后者检验模型失配，分开报告；生成真值只作为受控模拟的输入。</td></tr>
+<tr><td>E1a 噪声／异常</td><td>高斯σ∈{0,0.01,0.03}，稀疏异常比例p∈{0,0.1,0.2,0.3}；信号峰值尺度定为1。异常幅度Uniform[0.3,1.0]，以正异常模拟高光；加性负异常另分析。每设置5种子。</td><td>3方法×12设置×5种子=180个轻量case。保存异常mask；不同方法完全相同观测。模拟阴影另将选中亮度置零，避免全交叉爆炸。</td></tr>
+<tr><td>E2 真实主表</td><td>8个保留测试物体，96光照，原分辨率；L2、L1、Huber三方法，参数冻结。</td><td>24次完整求解；每物体MAE／中位数／失败率／耗时及跨物体macro平均。</td></tr>
+<tr><td>E3 光照数量</td><td>m∈{12,24,48,96}；每个m用5个固定随机种子抽光照，方法共享子集；96只需一次。记录rank与条件数。</td><td>主表覆盖96；额外8×3×3×5=360次求解。先在2个预先选定测试物体上做90次，时间允许再扩展全部8个；不得按结果挑物体。</td></tr>
+<tr><td>E4 真实异常扰动</td><td>预先指定两个测试物体，在原观测上额外注入0／10%／20%异常，每设置5种子；原图已有非Lambertian效应。</td><td>标注“真实图像＋额外合成扰动”，不能与自然异常混为一谈；主表不依赖此项。</td></tr>
+<tr><td>E5 参数与算法</td><td>验证集η曲线；固定crop上BCD／参考QP／可选梯度下降；CPU／GPU同dtype同停止规则。</td><td>精度—时间、收敛gap；额外可比较无列尺度与固定列尺度。</td></tr></table>
+<p>为控制难度，必做E0、E1a、E2和验证集η曲线；E3先只做两个预定测试物体。E4为选做，空间正则不纳入本项目，不能因此耽误主表。若主模型表现不佳，如实分析密集镜面反射、阴影、光照不足、噪声尺度和条件数，不加入一堆新模块补救。</p>
+<h2>8．评测协议与故障处理</h2>
+<pre>n̂ⱼ = gⱼ / ||gⱼ||₂
+θⱼ = arccos(clip(n̂ⱼᵀ n_GT,ⱼ, −1, 1)) × 180/π
+每物体：MAE=mean θ；MedAE=median θ；P90=90%分位
+附加：θ&lt;11.25°／22.5°／30°的比例；失败率
+主汇总：先算每物体MAE，再对8测试物体等权平均（macro）</pre>
+<p>只在官方mask且GT有效的公共区域评测，公共区域与方法输出无关。预测零向量／NaN／未出结果的像素不删除：在项目统一评测中计180°并单列失败率；可附正常预测区域误差作为补充，不能替代主结果。该失败处理是本项目协议，不声称完全复现官方榜单。GT归一化和有效性规则对所有方法一致。</p>
+<p>合成实验报告5种子的均值±标准差。真实全光照算法固定输入时主要是确定性结果，不伪造随机误差条；光照抽样实验的误差条表示子集随机性。全物体散点可显示收益是否被少数物体驱动。异常E图是模型残差解释，不是现实高光／阴影的人工标签；仅在合成已知异常mask时评估异常检测。</p>
+<p>速度实验重复3次，记录中位耗时、硬件、dtype、chunk、求解精度与是否收敛。主精度表与耗时均使用相同配置；不能仅比较不同停止容差下的快慢。</p>
+<h2>9．可视化与5页报告</h2>
+<table><tr><th>图表</th><th>内容与规范</th></tr>
+<tr><td>Fig.1 流程图</td><td>多光照输入→强度归一化→凸估计→法线→误差评测；把已知L、优化G和仅评测GT画清。</td></tr>
+<tr><td>Fig.2 定性对照</td><td>预先选定的两个测试物体：输入示例、GT、L2／L1／Huber法线与误差图；n映射(n+1)/2，mask外统一背景。</td></tr>
+<tr><td>误差图</td><td>所有方法共用0–45°或0–60°色标，超过范围饱和显示并注明；禁止每张自动缩放造成视觉误导。</td></tr>
+<tr><td>Fig.3 鲁棒性／光照曲线</td><td>横轴异常比例或光照数，纵轴角度误差，显示重复试验均值和标准差；同图同数据协议。</td></tr>
+<tr><td>Fig.4 优化收敛</td><td>相对对偶gap对迭代数／时间的log曲线，辅以最终KKT残差；不要只画重投影误差。</td></tr>
+<tr><td>Table.1 主表</td><td>8测试物体×3方法MAE，附macro平均；耗时可单独小表。验证集另列。</td></tr>
+<tr><td>选做异常图</td><td>|E|按光照或像素汇总，比较已知合成异常mask；注明并非真实异常真值。</td></tr></table>
+<p>保存数值数组、PNG预览和PDF／SVG矢量图；图由结果文件自动生成，固定图像裁剪和色标，不手工修改法线数值。报告建议：摘要／引言0.75页，相关工作0.35页，模型与凸性0.9页，算法／KKT／对偶0.9页，实验1.5页，结论与参考文献约0.6页。先按包含参考文献共5页规划，正式模板后再调整。AI仅辅助实现与理解，学生须能独立解释推导和实验并自己完成最终写作。</p>
+<h2>10．实施里程碑与完成标准</h2>
+<table><tr><th>阶段</th><th>工作与验收</th><th>计划投入</th></tr>
+<tr><td>A</td><td>数据下载、hash、预处理和官方L2基线核对；至少一个物体正常出法线，坐标／强度检查通过。</td><td>1–2天</td></tr>
+<tr><td>B</td><td>主求解器、L1基线、QP核验和KKT／gap检查；小规模数值对照达标。</td><td>2–3天</td></tr>
+<tr><td>C</td><td>华为云环境核验，crop与全物体pilot；确定chunk、dtype和时间预算，冻结验证参数。</td><td>约1天</td></tr>
+<tr><td>D</td><td>合成实验、8物体主表、两物体光照曲线；所有失败与未收敛run可追溯。</td><td>2–3天人工工作，计算时间由pilot估算</td></tr>
+<tr><td>E</td><td>统一图表、失败分析、5页报告、从配置复现一次核心结果。</td><td>2–3天</td></tr></table>
+<p>合计约8–12个工作日，为规划估计，不是课程截止日期。完成标准不是“必须超过所有方法”，而是：模型正确、算法精度可信、对照公平、参数无测试泄漏、结论与结果一致、交付满足最终课程细则。若资源紧张，先交付完整基础实验；空间正则和网格恢复均不在本轮范围。</p>
+<h2>11．文件与可复现交付</h2>
+<p>计划实现prepare.py、solvers/l2.py、solvers/l1_admm.py、solvers/huber_bcd.py、verify_solver.py、run_experiments.py、evaluate.py、visualize.py。配置包含数据hash、对象划分、方法、η、光照indices、seed、dtype、chunk、容差、最大轮数及GPU信息。</p>
+<p>每次run至少保存config.yaml、environment.txt、input_manifest.json、normal.npy、valid_pred.npy、metrics.json、timing.json、convergence.csv、stdout.log；选做保存E的压缩统计，避免为所有光照保存冗余大文件。所有结果有独立run_id。代码和复现说明准备齐全，是否作为正式提交物以老师后续细则为准。</p>
+<h2>12．风险、降级方案与阅读</h2>
+<ul>
+<li>下载不通：本地官方入口获取后传到云端；不以非官方数据替换却沿用DiLiGenT标签。</li>
+<li>L2结果异常：先查16-bit、光强、文件顺序、灰度和坐标，不立即换模型。</li>
+<li>小η收敛慢：用对偶gap判定，调整求解精度与算法实现；η由验证集固定，不因测试物体慢而改模型。</li>
+<li>物理异常不稀疏：如实报告适用边界；稀疏E不保证全部高光／阴影被识别。</li>
+<li>全光照已足够：鲁棒方法可能收益有限，低光照／受控异常用于解释机制，而不是挑有利结果。</li>
+<li>GPU繁忙：CPU批处理完成crop与小图实验，等待已确认空闲资源后扩展，不影响现有研究任务。</li>
+</ul>
+<p>阅读顺序：课程教材最小二乘／范数近似及对偶章节→<a href="https://www.microsoft.com/en-us/research/publication/robust-photometric-stereo-using-sparse-regression/">Ikehata等，CVPR 2012</a>（区分凸L1与其Bayesian方法）→<a href="https://sites.google.com/site/photometricstereodata/single">DiLiGenT说明及基线／评测代码</a>→<a href="https://github.com/yasumat/RobustPhotometricStereo">作者公开实现</a>作为参考而不是直接替代自己的算法→<a href="https://www.cvxpy.org/tutorial/solvers/">CVXPY求解器文档</a>。引用数据集、方法与实际使用的代码；借鉴代码时保留许可证与来源。</p>
+<h2>执行补充：基础方案的贡献与数据来源</h2><p>本项目是三类凸鲁棒估计的可复现比较，不宣称新损失函数。课程内容落点为：固定光照下仿射残差与凸函数复合的凸性证明，L1的LP形式、Huber的稀疏误差等价形式，ADMM/交替最小化，原始—对偶最优性证书，以及精度和计算代价分析。归一化为单位法线是求解后的后处理，不在优化问题中加入非凸单位球约束。</p><p>官方DiLiGenT下载暂时超出Google Drive配额。执行版从GPS-Net作者公开仓库的固定提交1f459a6c0506b958edf85721c448b78ab24da4c1取得pmsData，逐文件验证Git blob或LFS SHA256并保存manifest。它是研究作者维护的副本，目前没有与官方zip逐字节比对，不宣称已验证官方zip一致。保留所有96光照，包括bear；文献常去掉bear前20张，因此不能直接声称复现那些论文的榜单数字。</p><p>验证物体ball、pot1；测试其余8个。Huber候选η={0.01,0.03,0.1,0.3,1.0}仅用验证集选择。合成实验固定η=0.1作为预声明对照，不用合成真值再调参。两者参数来源分别报告。首轮先做数值检查、180组合成实验、14次真实验证求解与24次测试求解；光照子集与重复计时在主表核验后追加。</p><p><a href="../photometric_stereo/extension_protocol.html">Huber solver revision and frozen follow-up experiment protocol (v3)</a></p>
